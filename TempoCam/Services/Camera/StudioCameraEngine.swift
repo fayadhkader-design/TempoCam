@@ -417,7 +417,7 @@ final class StudioCameraEngine {
 
             for frame in 0..<frameCount {
                 while !input.isReadyForMoreMediaData {
-                    Thread.sleep(forTimeInterval: 0.005)
+                    try? await Task.sleep(nanoseconds: 5_000_000)
                 }
                 var pixelBuffer: CVPixelBuffer?
                 CVPixelBufferCreate(
