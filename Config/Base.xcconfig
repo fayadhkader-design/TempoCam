@@ -1,0 +1,15 @@
+// ==============================================================================
+// TempoCam — Base Build Configuration (Committed)
+// ==============================================================================
+// Re-target Bundle ID or signing team across app and test targets in one place.
+// Keep DEVELOPMENT_TEAM strictly in gitignored Config/Secrets.xcconfig.
+
+APP_BUNDLE_ID = com.fayadhkader.tempocam
+DEVELOPMENT_TEAM =
+
+// Marketing & Build Versions
+MARKETING_VERSION = 1.0.0
+CURRENT_PROJECT_VERSION = 1
+
+// Local secrets override (gitignored — copy from Secrets.xcconfig.example)
+#include? "Secrets.xcconfig"
