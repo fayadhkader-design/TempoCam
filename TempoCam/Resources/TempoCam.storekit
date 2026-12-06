@@ -1,0 +1,152 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : "https://github.com/fayadhkader-design/TempoCam"
+      }
+    ]
+  },
+  "identifier" : "7B91C4A2-3D5E-4F81-9A20-4E7C18290001",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Load Products"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Purchase"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Verification"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Store Sync"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Subscription Status"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Transaction"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Manage Subscriptions Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Refund Request Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Offer Code Redeem Sheet"
+      }
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "TEMPOCAM_PRO_GROUP",
+      "localizations" : [
+        {
+          "customAppName" : "TempoCam",
+          "description" : "Unlimited pieces, watermark-free Day 1 vs. Day N split-screen reels, and full practice insights.",
+          "displayName" : "TempoCam Pro",
+          "locale" : "en_US"
+        }
+      ],
+      "name" : "TempoCam Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "19.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "TEMPOCAM_PRO_ANNUAL_01",
+          "introductoryOffer" : {
+            "internalID" : "TEMPOCAM_ANNUAL_TRIAL_7D",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P1W"
+          },
+          "localizations" : [
+            {
+              "description" : "7-day free trial, then $19.99/year. Cancel anytime in Apple ID Settings.",
+              "displayName" : "TempoCam Pro Annual",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "tempocam_pro_annual",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "TempoCam Pro Annual",
+          "subscriptionGroupID" : "TEMPOCAM_PRO_GROUP",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "2.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "TEMPOCAM_PRO_MONTHLY_01",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Monthly access to unlimited pieces and watermark-free Day 1 vs. Day N reels.",
+              "displayName" : "TempoCam Pro Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "tempocam_pro_monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "TempoCam Pro Monthly",
+          "subscriptionGroupID" : "TEMPOCAM_PRO_GROUP",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}
