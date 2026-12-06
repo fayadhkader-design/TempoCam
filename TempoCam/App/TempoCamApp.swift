@@ -1,0 +1,85 @@
+import SwiftData
+import SwiftUI
+
+@main
+struct TempoCamApp: App {
+    @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding: Bool = false
+    @State private var entitlement = ProEntitlementManager()
+
+    let modelContainer: ModelContainer
+
+    init() {
+        do {
+            modelContainer = try ModelContainer(
+                for: PracticePiece.self, PracticeSession.self, PracticeTake.self
+            )
+        } catch {
+            fatalError("Unable to initialize SwiftData ModelContainer: \(error)")
+        }
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootContainerView(
+                hasCompletedOnboarding: $hasCompletedOnboarding,
+                entitlement: entitlement
+            )
+            .modelContainer(modelContainer)
+        }
+    }
+}
+
+private struct RootContainerView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Binding var hasCompletedOnboarding: Bool
+    let entitlement: ProEntitlementManager
+
+    @State private var demoCameraPiece: PracticePiece?
+    @State private var initialTab: TempoTab = .studio
+    @State private var showingDemoPaywall = false
+
+    private var launchArgs: [String] {
+        ProcessInfo.processInfo.arguments
+    }
+
+    var body: some View {
+        Group {
+            if hasCompletedOnboarding || launchArgs.contains("-skipOnboarding") {
+                RootTabView(initialTab: initialTab)
+            } else {
+                OnboardingView(hasCompletedOnboarding: $hasCompletedOnboarding)
+            }
+        }
+        .environment(entitlement)
+        .tint(TempoTheme.accent)
+        .task {
+            await handleLaunchArguments()
+        }
+        .fullScreenCover(item: $demoCameraPiece) { piece in
+            StudioCameraView(piece: piece)
+        }
+        .sheet(isPresented: $showingDemoPaywall) {
+            TempoCamProSheet()
+        }
+    }
+
+    private func handleLaunchArguments() async {
+        if launchArgs.contains("-seedDemo") {
+            await SampleStudioSeeder.seedIfNeeded(into: modelContext, force: false)
+        }
+        if launchArgs.contains("-openReels") {
+            initialTab = .reels
+        } else if launchArgs.contains("-openSettings") {
+            initialTab = .settings
+        }
+        if launchArgs.contains("-openPaywall") {
+            showingDemoPaywall = true
+        }
+        if launchArgs.contains("-openCamera") {
+            let pieces = (try? modelContext.fetch(FetchDescriptor<PracticePiece>())) ?? []
+            if let vocal = pieces.first(where: { $0.instrument == .vocals }) ?? pieces.first {
+                demoCameraPiece = vocal
+            }
+        }
+    }
+}
