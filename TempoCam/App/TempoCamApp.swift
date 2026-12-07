@@ -24,6 +24,7 @@ struct TempoCamApp: App {
                 hasCompletedOnboarding: $hasCompletedOnboarding,
                 entitlement: entitlement
             )
+            .environment(entitlement)
             .modelContainer(modelContainer)
         }
     }
@@ -35,6 +36,7 @@ private struct RootContainerView: View {
     let entitlement: ProEntitlementManager
 
     @State private var demoCameraPiece: PracticePiece?
+    @State private var demoDetailPiece: PracticePiece?
     @State private var selectedTab: TempoTab
     @State private var showingDemoPaywall = false
 
@@ -63,7 +65,6 @@ private struct RootContainerView: View {
                 OnboardingView(hasCompletedOnboarding: $hasCompletedOnboarding)
             }
         }
-        .environment(entitlement)
         .tint(TempoTheme.accent)
         .task {
             await handleLaunchArguments()
@@ -71,8 +72,15 @@ private struct RootContainerView: View {
         .fullScreenCover(item: $demoCameraPiece) { piece in
             StudioCameraView(piece: piece)
         }
+        .sheet(item: $demoDetailPiece) { piece in
+            NavigationStack {
+                PieceDetailView(piece: piece)
+            }
+            .environment(entitlement)
+        }
         .sheet(isPresented: $showingDemoPaywall) {
             TempoCamProSheet()
+                .environment(entitlement)
         }
     }
 
@@ -82,6 +90,12 @@ private struct RootContainerView: View {
         }
         if launchArgs.contains("-openPaywall") {
             showingDemoPaywall = true
+        }
+        if launchArgs.contains("-openPieceDetail") {
+            let pieces = (try? modelContext.fetch(FetchDescriptor<PracticePiece>())) ?? []
+            if let neon = pieces.first(where: { $0.takes.count >= 2 }) ?? pieces.first {
+                demoDetailPiece = neon
+            }
         }
         if launchArgs.contains("-openCamera") {
             let pieces = (try? modelContext.fetch(FetchDescriptor<PracticePiece>())) ?? []
