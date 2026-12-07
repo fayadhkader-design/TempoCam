@@ -9,6 +9,7 @@ struct PieceDetailView: View {
     @State private var showingCamera = false
     @State private var showingEditor = false
     @State private var showingReelBuilder = false
+    @State private var showTempoDial = false
     @State private var playingTake: PracticeTake?
 
     private var sortedTakes: [PracticeTake] {
@@ -21,22 +22,12 @@ struct PieceDetailView: View {
 
     var body: some View {
         List {
-            // Primary studio actions & piece metadata
+            // Single clear hero action block
             Section {
                 VStack(alignment: .leading, spacing: TempoTheme.Spacing.md) {
-                    HStack(alignment: .firstTextBaseline) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            if !piece.artistOrComposer.isEmpty {
-                                Text(piece.artistOrComposer)
-                                    .font(TempoType.secondary)
-                                    .foregroundStyle(TempoTheme.textSecondary)
-                            }
-                            Text("\(piece.instrument.rawValue) · Day \(piece.dayCountSinceStart) · \(PracticeStatsCalculator.formatDurationShort(piece.totalActiveSeconds)) active")
-                                .font(TempoType.caption.monospacedDigit())
-                                .foregroundStyle(TempoTheme.textTertiary)
-                        }
-                        Spacer()
-                    }
+                    Text(headerSubtitle)
+                        .font(TempoType.secondary.monospacedDigit())
+                        .foregroundStyle(TempoTheme.textSecondary)
 
                     HStack(spacing: 10) {
                         Button {
@@ -47,12 +38,12 @@ struct PieceDetailView: View {
                                 Circle()
                                     .fill(Color.white)
                                     .frame(width: 8, height: 8)
-                                Text("Open Studio")
-                                    .font(TempoType.rowTitle)
+                                Text("Practice")
+                                    .font(TempoType.rowTitle.weight(.semibold))
                             }
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 46)
+                            .frame(height: 48)
                             .background(
                                 RoundedRectangle(cornerRadius: TempoTheme.Radius.md, style: .continuous)
                                     .fill(TempoTheme.accent)
@@ -69,7 +60,7 @@ struct PieceDetailView: View {
                                     .font(TempoType.rowTitle)
                                     .foregroundStyle(TempoTheme.textPrimary)
                                     .frame(maxWidth: .infinity)
-                                    .frame(height: 46)
+                                    .frame(height: 48)
                                     .background(
                                         RoundedRectangle(cornerRadius: TempoTheme.Radius.md, style: .continuous)
                                             .fill(TempoTheme.surfaceElevated)
@@ -83,29 +74,10 @@ struct PieceDetailView: View {
                 .listRowBackground(TempoTheme.surface)
             }
 
-            // Tactile BPM dial
-            Section {
-                VStack(alignment: .leading, spacing: TempoTheme.Spacing.sm) {
-                    HStack {
-                        Text("Current tempo")
-                            .font(TempoType.secondary)
-                            .foregroundStyle(TempoTheme.textSecondary)
-                        Spacer()
-                        Text("Goal \(piece.targetBPM) BPM")
-                            .font(TempoType.caption.monospacedDigit())
-                            .foregroundStyle(TempoTheme.textTertiary)
-                    }
-
-                    TactileBPMDial(bpm: $piece.currentBPM)
-                }
-                .padding(.vertical, 4)
-                .listRowBackground(TempoTheme.surface)
-            }
-
-            // Clean takes timeline (Day 1 -> Today)
+            // Clips timeline (Day 1 -> Today)
             Section {
                 if sortedTakes.isEmpty {
-                    Text("Record your first Clean Take in the Studio to establish your Day 1 baseline and Ghost frame.")
+                    Text("Record a Clip in the camera to save your Day 1 baseline.")
                         .font(TempoType.secondary)
                         .foregroundStyle(TempoTheme.textSecondary)
                         .padding(.vertical, 4)
@@ -142,76 +114,68 @@ struct PieceDetailView: View {
                     }
                 }
             } header: {
-                Text("Takes")
+                Text("Clips")
                     .font(TempoType.sectionTitle)
                     .foregroundStyle(TempoTheme.textPrimary)
                     .textCase(nil)
             }
 
-            // Lyrics / chords sheet for Singing Mode
+            // Compact expandable Details (Tempo & Lyrics — out of the way until needed)
             Section {
-                if piece.lyricsOrNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Button("Add lyrics or chord cues") {
-                        showingEditor = true
+                DisclosureGroup(isExpanded: $showTempoDial) {
+                    TactileBPMDial(bpm: $piece.currentBPM)
+                        .padding(.vertical, 6)
+                } label: {
+                    HStack {
+                        Text("Tempo")
+                            .foregroundStyle(TempoTheme.textPrimary)
+                        Spacer()
+                        Text("\(piece.currentBPM) BPM")
+                            .font(TempoType.metricCompact)
+                            .foregroundStyle(TempoTheme.textSecondary)
                     }
-                    .font(TempoType.secondary)
-                    .foregroundStyle(TempoTheme.accent)
-                    .listRowBackground(TempoTheme.surface)
-                } else {
-                    Text(piece.lyricsOrNotes)
-                        .font(TempoType.body)
-                        .foregroundStyle(TempoTheme.textPrimary)
-                        .lineSpacing(4)
-                        .padding(.vertical, 4)
-                        .listRowBackground(TempoTheme.surface)
                 }
+                .listRowBackground(TempoTheme.surface)
+
+                Button {
+                    showingEditor = true
+                } label: {
+                    HStack {
+                        Text("Lyrics & notes")
+                            .foregroundStyle(TempoTheme.textPrimary)
+                        Spacer()
+                        Text(piece.lyricsOrNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Add" : "Edit")
+                            .font(TempoType.secondary)
+                            .foregroundStyle(TempoTheme.textSecondary)
+                    }
+                }
+                .listRowBackground(TempoTheme.surface)
             } header: {
-                Text("Lyrics & Cues")
+                Text("Details")
                     .font(TempoType.sectionTitle)
                     .foregroundStyle(TempoTheme.textPrimary)
                     .textCase(nil)
             }
 
-            // Session log
+            // Quiet session log
             if !sortedSessions.isEmpty {
                 Section {
-                    ForEach(sortedSessions.prefix(10)) { session in
+                    ForEach(sortedSessions.prefix(6)) { session in
                         HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(session.startedAt.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
-                                    .font(TempoType.rowTitle)
-                                    .foregroundStyle(TempoTheme.textPrimary)
-
-                                HStack(spacing: 6) {
-                                    Text(session.mode.rawValue)
-                                    Text("·")
-                                    Text("\(session.bpm) BPM")
-                                    if let acc = session.avgIntonationAccuracy {
-                                        Text("·")
-                                        Text("\(Int((acc * 100).rounded()))% in tune")
-                                    }
-                                }
-                                .font(TempoType.caption.monospacedDigit())
-                                .foregroundStyle(TempoTheme.textSecondary)
-                            }
+                            Text(session.startedAt.formatted(.dateTime.month(.abbreviated).day()))
+                                .font(TempoType.rowTitle)
+                                .foregroundStyle(TempoTheme.textPrimary)
 
                             Spacer()
 
-                            VStack(alignment: .trailing, spacing: 2) {
-                                Text(PracticeStatsCalculator.formatClock(session.activeSeconds))
-                                    .font(TempoType.metricCompact)
-                                    .foregroundStyle(TempoTheme.textPrimary)
-
-                                Text("\(Int((session.activeRatio * 100).rounded()))% active")
-                                    .font(TempoType.caption.monospacedDigit())
-                                    .foregroundStyle(TempoTheme.inTune)
-                            }
+                            Text(PracticeStatsCalculator.formatClock(session.activeSeconds))
+                                .font(TempoType.metricCompact)
+                                .foregroundStyle(TempoTheme.textSecondary)
                         }
-                        .padding(.vertical, 2)
                         .listRowBackground(TempoTheme.surface)
                     }
                 } header: {
-                    Text("Recent Sessions")
+                    Text("History")
                         .font(TempoType.sectionTitle)
                         .foregroundStyle(TempoTheme.textPrimary)
                         .textCase(nil)
@@ -225,9 +189,7 @@ struct PieceDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Edit") {
-                    showingEditor = true
-                }
+                Button("Edit") { showingEditor = true }
             }
         }
         .fullScreenCover(isPresented: $showingCamera) {
@@ -250,6 +212,16 @@ struct PieceDetailView: View {
             TakePlayerSheet(take: take, pieceTitle: piece.title)
         }
     }
+
+    private var headerSubtitle: String {
+        var parts: [String] = []
+        if !piece.artistOrComposer.isEmpty {
+            parts.append(piece.artistOrComposer)
+        }
+        parts.append("Day \(piece.dayCountSinceStart)")
+        parts.append("\(PracticeStatsCalculator.formatDurationShort(piece.totalActiveSeconds)) practiced")
+        return parts.joined(separator: " · ")
+    }
 }
 
 private struct TakeRowView: View {
@@ -261,13 +233,13 @@ private struct TakeRowView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: TempoTheme.Radius.sm, style: .continuous)
                     .fill(TempoTheme.surfaceElevated)
-                    .frame(width: 46, height: 64)
+                    .frame(width: 44, height: 60)
 
                 if let image = GhostFrameStore.loadImage(at: take.thumbnailURL) {
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFill()
-                        .frame(width: 46, height: 64)
+                        .frame(width: 44, height: 60)
                         .clipShape(RoundedRectangle(cornerRadius: TempoTheme.Radius.sm, style: .continuous))
                 } else {
                     Image(systemName: "play.fill")
@@ -283,22 +255,16 @@ private struct TakeRowView: View {
                         .foregroundStyle(TempoTheme.textPrimary)
 
                     if isDayOne {
-                        Text("Baseline")
+                        Text("Day 1")
                             .font(TempoType.micro)
                             .foregroundStyle(TempoTheme.accent)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(Capsule().fill(TempoTheme.accent.opacity(0.12)))
                     }
-
-                    if take.wasClapTriggered {
-                        Image(systemName: "hands.clap")
-                            .font(.caption2)
-                            .foregroundStyle(TempoTheme.textTertiary)
-                    }
                 }
 
-                Text("\(take.bpm) BPM · \(Int(take.durationSeconds.rounded()))s · \(take.recordedAt.formatted(.dateTime.month(.abbreviated).day()))")
+                Text("\(Int(take.durationSeconds.rounded()))s · \(take.recordedAt.formatted(.dateTime.month(.abbreviated).day()))")
                     .font(TempoType.caption.monospacedDigit())
                     .foregroundStyle(TempoTheme.textSecondary)
             }
@@ -337,18 +303,13 @@ private struct TakePlayerSheet: View {
                             player?.pause()
                         }
                 } else {
-                    VStack(spacing: 12) {
+                    VStack(spacing: 10) {
                         Image(systemName: "video.slash")
                             .font(.largeTitle)
                             .foregroundStyle(TempoTheme.viewfinderMuted)
-                        Text("Sample take preview")
+                        Text("Clip unavailable")
                             .font(TempoType.rowTitle)
                             .foregroundStyle(TempoTheme.viewfinderInk)
-                        Text("Record a live take in the Studio to play back full camera video.")
-                            .font(TempoType.secondary)
-                            .foregroundStyle(TempoTheme.viewfinderMuted)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 32)
                     }
                 }
             }
