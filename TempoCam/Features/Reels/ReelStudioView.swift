@@ -49,7 +49,14 @@ struct ReelStudioView: View {
         return takes.last
     }
 
+    private var readableTakes: [PracticeTake] {
+        takes.filter { FileManager.default.fileExists(atPath: $0.videoURL.path) }
+    }
+
     private var canExportVideo: Bool {
+        if layoutStyle == .montage {
+            return readableTakes.count >= 2
+        }
         guard let firstTake, let latestTake, firstTake.id != latestTake.id else { return false }
         return FileManager.default.fileExists(atPath: firstTake.videoURL.path)
             && FileManager.default.fileExists(atPath: latestTake.videoURL.path)
@@ -58,9 +65,9 @@ struct ReelStudioView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: TempoTheme.Spacing.md) {
+                VStack(spacing: TempoTheme.Spacing.sm) {
                     if let piece = activePiece {
-                        // Clean 1-row controls: Song menu + Split/Stacked switcher
+                        // Song selector + subtle clip count
                         HStack(spacing: 10) {
                             if pieces.count > 1 {
                                 Menu {
@@ -70,6 +77,8 @@ struct ReelStudioView: View {
                                             firstTakeID = nil
                                             latestTakeID = nil
                                             exportedURL = nil
+                                            statusBanner = nil
+                                            errorMessage = nil
                                             HapticsManager.tick()
                                         } label: {
                                             if item.id == piece.id {
@@ -90,7 +99,7 @@ struct ReelStudioView: View {
                                             .foregroundStyle(TempoTheme.textTertiary)
                                     }
                                     .padding(.horizontal, 12)
-                                    .padding(.vertical, 8)
+                                    .padding(.vertical, 7)
                                     .background(Capsule().fill(TempoTheme.surface))
                                 }
                             } else {
@@ -102,24 +111,35 @@ struct ReelStudioView: View {
 
                             Spacer(minLength: 6)
 
-                            Picker("Layout", selection: $layoutStyle) {
-                                ForEach(ReelLayoutStyle.allCases) { style in
-                                    Text(style.rawValue).tag(style)
-                                }
-                            }
-                            .pickerStyle(.segmented)
-                            .frame(width: 152)
+                            Text("\(takes.count) \(takes.count == 1 ? "clip" : "clips")")
+                                .font(TempoType.caption.monospacedDigit())
+                                .foregroundStyle(TempoTheme.textSecondary)
                         }
 
-                        // True 9:16 Day 1 vs. Today preview card
+                        // Full-width 3-mode selector: Split | Stacked | Montage
+                        Picker("Layout", selection: $layoutStyle) {
+                            ForEach(ReelLayoutStyle.allCases) { style in
+                                Text(style.rawValue).tag(style)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .onChange(of: layoutStyle) { _, _ in
+                            exportedURL = nil
+                            statusBanner = nil
+                            errorMessage = nil
+                            HapticsManager.tick()
+                        }
+
+                        // True 9:16 preview card (Split / Stacked / Auto Montage)
                         ReelFramePreview(
                             piece: piece,
+                            takes: takes,
                             firstTake: firstTake,
                             latestTake: latestTake,
                             layout: layoutStyle,
                             showWatermark: entitlement.shouldWatermarkExports
                         )
-                        .frame(width: 214, height: 380)
+                        .frame(width: 204, height: 362)
                         .shadow(color: Color.black.opacity(0.14), radius: 16, x: 0, y: 8)
                         .padding(.vertical, 4)
 
@@ -161,7 +181,9 @@ struct ReelStudioView: View {
                                         if isExporting {
                                             ProgressView().tint(.white)
                                         }
-                                        Text(isExporting ? "Creating Reel…" : "Export Reel")
+                                        let idleTitle = layoutStyle == .montage ? "Export Montage" : "Export Reel"
+                                        let busyTitle = layoutStyle == .montage ? "Stitching Montage…" : "Creating Reel…"
+                                        Text(isExporting ? busyTitle : idleTitle)
                                             .font(TempoType.rowTitle.weight(.semibold))
                                     }
                                     .foregroundStyle(.white)
@@ -178,7 +200,7 @@ struct ReelStudioView: View {
 
                             // Quiet secondary links (only shown when relevant)
                             HStack(spacing: 16) {
-                                if takes.count > 2 {
+                                if layoutStyle != .montage && takes.count > 2 {
                                     Button("Choose clips") {
                                         showingClipPicker = true
                                     }
@@ -197,10 +219,14 @@ struct ReelStudioView: View {
                             .padding(.top, 2)
 
                             if !canExportVideo {
-                                Text("Record at least 2 clips on this song to export a Day 1 vs. Today reel.")
-                                    .font(TempoType.caption)
-                                    .foregroundStyle(TempoTheme.textSecondary)
-                                    .multilineTextAlignment(.center)
+                                Text(
+                                    layoutStyle == .montage
+                                        ? "Record at least 2 clips on this song to auto-stitch a multi-day montage."
+                                        : "Record at least 2 clips on this song to export a Day 1 vs. Today reel."
+                                )
+                                .font(TempoType.caption)
+                                .foregroundStyle(TempoTheme.textSecondary)
+                                .multilineTextAlignment(.center)
                             }
 
                             if let statusBanner {
@@ -251,12 +277,39 @@ struct ReelStudioView: View {
     }
 
     private func runExport(for piece: PracticePiece) async {
-        guard let firstTake, let latestTake else { return }
         isExporting = true
         statusBanner = nil
         errorMessage = nil
         defer { isExporting = false }
 
+        let activeHoursText = PracticeStatsCalculator.formatDurationShort(piece.totalActiveSeconds)
+
+        if layoutStyle == .montage {
+            let sampled = evenlySampledTakes(from: readableTakes, limit: MontageReelExporter.maxClips)
+            let segments = sampled.map {
+                MontageSegmentInput(clipURL: $0.videoURL, dayNumber: $0.dayNumber, bpm: $0.bpm)
+            }
+            let config = MontageReelConfig(
+                pieceTitle: piece.title,
+                segments: segments,
+                secondsPerClip: 2.2,
+                totalActiveHoursText: activeHoursText,
+                includeWatermark: entitlement.shouldWatermarkExports
+            )
+
+            do {
+                let url = try await MontageReelExporter.exportMontage(config: config)
+                exportedURL = url
+                statusBanner = "Montage ready (\(segments.count) clips)."
+                HapticsManager.clapMarked()
+            } catch {
+                errorMessage = error.localizedDescription
+                HapticsManager.warning()
+            }
+            return
+        }
+
+        guard let firstTake, let latestTake else { return }
         let config = SplitReelConfig(
             pieceTitle: piece.title,
             instrumentName: piece.instrument.rawValue,
@@ -267,7 +320,7 @@ struct ReelStudioView: View {
             latestClipURL: latestTake.videoURL,
             latestDayNumber: latestTake.dayNumber,
             latestBPM: latestTake.bpm,
-            totalActiveHoursText: PracticeStatsCalculator.formatDurationShort(piece.totalActiveSeconds),
+            totalActiveHoursText: activeHoursText,
             includeWatermark: entitlement.shouldWatermarkExports
         )
 
@@ -280,6 +333,17 @@ struct ReelStudioView: View {
             errorMessage = error.localizedDescription
             HapticsManager.warning()
         }
+    }
+
+    private func evenlySampledTakes(from source: [PracticeTake], limit: Int) -> [PracticeTake] {
+        guard source.count > limit, limit >= 2 else { return source }
+        var result: [PracticeTake] = []
+        let lastIdx = source.count - 1
+        for i in 0..<limit {
+            let idx = Int(round(Double(i) * Double(lastIdx) / Double(limit - 1)))
+            result.append(source[min(max(0, idx), lastIdx)])
+        }
+        return result
     }
 
     private func saveExportToPhotos(_ url: URL) async {
@@ -329,6 +393,7 @@ private struct ClipSelectionSheet: View {
 
 private struct ReelFramePreview: View {
     let piece: PracticePiece
+    let takes: [PracticeTake]
     let firstTake: PracticeTake?
     let latestTake: PracticeTake?
     let layout: ReelLayoutStyle
@@ -338,47 +403,96 @@ private struct ReelFramePreview: View {
         ZStack {
             TempoTheme.viewfinderBlack
 
-            if layout == .sideBySide {
+            switch layout {
+            case .sideBySide:
                 HStack(spacing: 1) {
                     slotPane(take: firstTake, tint: Color(red: 0.14, green: 0.13, blue: 0.15), fallbackDay: 1)
                     slotPane(take: latestTake, tint: Color(red: 0.10, green: 0.12, blue: 0.13), fallbackDay: piece.dayCountSinceStart)
                 }
-            } else {
+            case .topBottom:
                 VStack(spacing: 1) {
                     slotPane(take: firstTake, tint: Color(red: 0.14, green: 0.13, blue: 0.15), fallbackDay: 1)
                     slotPane(take: latestTake, tint: Color(red: 0.10, green: 0.12, blue: 0.13), fallbackDay: piece.dayCountSinceStart)
                 }
+            case .montage:
+                slotPane(
+                    take: latestTake ?? firstTake,
+                    tint: Color(red: 0.11, green: 0.11, blue: 0.13),
+                    fallbackDay: piece.dayCountSinceStart
+                )
             }
 
             VStack {
-                VStack(spacing: 2) {
-                    Text(piece.title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(TempoTheme.viewfinderInk)
-                        .lineLimit(1)
+                VStack(spacing: 6) {
+                    if layout == .montage {
+                        let steps = min(max(takes.count, 2), 8)
+                        HStack(spacing: 3) {
+                            ForEach(0..<steps, id: \.self) { idx in
+                                Capsule()
+                                    .fill(idx < steps - 1 ? Color.white.opacity(0.92) : TempoTheme.accent)
+                                    .frame(height: 2.5)
+                            }
+                        }
+                        .padding(.horizontal, 12)
+                    }
 
-                    let d1 = firstTake?.dayNumber ?? 1
-                    let d2 = latestTake?.dayNumber ?? piece.dayCountSinceStart
-                    Text("Day \(d1) → Day \(d2)")
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(TempoTheme.viewfinderMuted)
+                    VStack(spacing: 2) {
+                        Text(piece.title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(TempoTheme.viewfinderInk)
+                            .lineLimit(1)
+
+                        if layout == .montage {
+                            let clipCount = min(takes.count, MontageReelExporter.maxClips)
+                            let estSec = Int(round(MontageReelExporter.plannedDuration(clipCount: max(clipCount, 2))))
+                            Text("\(max(clipCount, 0)) clips · ~\(estSec)s progression")
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(TempoTheme.viewfinderMuted)
+                        } else {
+                            let d1 = firstTake?.dayNumber ?? 1
+                            let d2 = latestTake?.dayNumber ?? piece.dayCountSinceStart
+                            Text("Day \(d1) → Day \(d2)")
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(TempoTheme.viewfinderMuted)
+                        }
+                    }
+                    .padding(.horizontal, 12)
                 }
-                .padding(.top, 16)
-                .padding(.horizontal, 12)
+                .padding(.top, layout == .montage ? 12 : 16)
                 .frame(maxWidth: .infinity)
                 .background(
-                    LinearGradient(colors: [Color.black.opacity(0.72), Color.clear], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 76),
+                    LinearGradient(colors: [Color.black.opacity(0.76), Color.clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 82),
                     alignment: .top
                 )
 
                 Spacer()
 
                 VStack(spacing: 8) {
-                    HStack {
-                        dayBadge(day: firstTake?.dayNumber ?? 1)
-                        Spacer()
-                        dayBadge(day: latestTake?.dayNumber ?? piece.dayCountSinceStart)
+                    if layout == .montage {
+                        let featured = latestTake ?? firstTake
+                        let bpmVal = featured?.bpm ?? piece.currentBPM
+                        let dayVal = featured?.dayNumber ?? piece.dayCountSinceStart
+                        HStack {
+                            HStack(spacing: 5) {
+                                Circle()
+                                    .fill(TempoTheme.accent)
+                                    .frame(width: 6, height: 6)
+                                Text("Day \(dayVal) · \(bpmVal) BPM")
+                                    .font(.caption2.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(TempoTheme.viewfinderInk)
+                            }
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 5)
+                            .background(Capsule().fill(Color.black.opacity(0.66)))
+                            Spacer()
+                        }
+                    } else {
+                        HStack {
+                            dayBadge(day: firstTake?.dayNumber ?? 1)
+                            Spacer()
+                            dayBadge(day: latestTake?.dayNumber ?? piece.dayCountSinceStart)
+                        }
                     }
 
                     HStack {
