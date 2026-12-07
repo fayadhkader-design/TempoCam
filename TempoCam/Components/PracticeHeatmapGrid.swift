@@ -23,26 +23,19 @@ struct PracticeHeatmapGrid: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TempoTheme.Spacing.sm) {
-            GeometryReader { geo in
-                let gap: CGFloat = 4
-                let colCount = max(1, columns.count)
-                let cellSize = max(8, floor((geo.size.width - CGFloat(colCount - 1) * gap) / CGFloat(colCount)))
-
-                HStack(alignment: .top, spacing: gap) {
-                    ForEach(Array(columns.enumerated()), id: \.offset) { _, week in
-                        VStack(spacing: gap) {
-                            ForEach(week) { day in
-                                RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                    .fill(TempoTheme.heatmapCell(level: day.intensityLevel))
-                                    .frame(width: cellSize, height: cellSize)
-                                    .accessibilityLabel(accessibilityLabel(for: day))
-                            }
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 4) {
+                ForEach(Array(columns.enumerated()), id: \.offset) { _, week in
+                    VStack(spacing: 4) {
+                        ForEach(week) { day in
+                            RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                                .fill(TempoTheme.heatmapCell(level: day.intensityLevel))
+                                .aspectRatio(1, contentMode: .fit)
+                                .accessibilityLabel(accessibilityLabel(for: day))
                         }
                     }
                 }
             }
-            .frame(height: 112)
 
             HStack {
                 Text("12 weeks")
