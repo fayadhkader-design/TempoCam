@@ -3,6 +3,7 @@
 Deterministic generator for TempoCam.xcodeproj (Xcode 26 / iOS 18.0+ SwiftUI).
 Creates:
   - TempoCam (Main iOS App target)
+  - TempoCamWidgets (WidgetKit Home Screen heatmap extension)
   - TempoCamTests (XCTest unit test target)
   - Shared scheme `TempoCam` with `TempoCam.storekit` attached for local StoreKit 2 testing.
 """
@@ -53,8 +54,20 @@ def collect_files(rel_dir: str, pattern: str) -> list[str]:
 
 
 def generate() -> None:
+    shared_swift = collect_files("Shared", "*.swift")
     app_swift = collect_files("TempoCam", "*.swift")
     test_swift = collect_files("TempoCamTests", "*.swift")
+
+    extensions = [
+        {
+            "name": "TempoCamWidgets",
+            "bundle_suffix": ".widgets",
+            "sources": shared_swift + collect_files("TempoCamWidgets", "*.swift"),
+            "resources": ["TempoCamWidgets/PrivacyInfo.xcprivacy"],
+            "info_plist": "TempoCamWidgets/Info.plist",
+            "entitlements": "TempoCamWidgets/TempoCamWidgets.entitlements",
+        },
+    ]
 
     config_files = [
         "Config/Base.xcconfig",
@@ -73,9 +86,21 @@ def generate() -> None:
         p for p in ["DESIGN.md", "PRODUCT.md", "README.md"] if (ROOT / p).exists()
     ]
 
-    all_file_paths = sorted(
-        set(app_swift + test_swift + config_files + app_resources + app_support_files + docs_files)
+    all_file_paths_set = set(
+        shared_swift
+        + app_swift
+        + test_swift
+        + config_files
+        + app_resources
+        + app_support_files
+        + docs_files
     )
+    for ext in extensions:
+        all_file_paths_set.update(ext["sources"])
+        all_file_paths_set.update(ext["resources"])
+        all_file_paths_set.add(ext["info_plist"])
+        all_file_paths_set.add(ext["entitlements"])
+    all_file_paths = sorted(all_file_paths_set)
 
     project_id = uid("project:TempoCam")
     main_group_id = uid("group:ROOT")
@@ -103,6 +128,7 @@ def generate() -> None:
     app_sources_phase = uid("phase:TempoCam:Sources")
     app_frameworks_phase = uid("phase:TempoCam:Frameworks")
     app_resources_phase = uid("phase:TempoCam:Resources")
+    app_embed_ext_phase = uid("phase:TempoCam:EmbedExtensions")
 
     test_sources_phase = uid("phase:TempoCamTests:Sources")
     test_frameworks_phase = uid("phase:TempoCamTests:Frameworks")
@@ -111,16 +137,42 @@ def generate() -> None:
     app_proxy_id = uid("proxy:TempoCam")
     test_dep_app_id = uid("dep:TempoCamTests->TempoCam")
 
-    build_files: list[tuple[str, str, str]] = []
+    for ext in extensions:
+        name = ext["name"]
+        ext["product_id"] = uid(f"product:{name}.appex")
+        ext["target_id"] = uid(f"target:{name}")
+        ext["cfg_list_id"] = uid(f"cfglist:{name}")
+        ext["debug_id"] = uid(f"cfg:{name}:Debug")
+        ext["release_id"] = uid(f"cfg:{name}:Release")
+        ext["sources_phase"] = uid(f"phase:{name}:Sources")
+        ext["frameworks_phase"] = uid(f"phase:{name}:Frameworks")
+        ext["resources_phase"] = uid(f"phase:{name}:Resources")
+        ext["proxy_id"] = uid(f"proxy:{name}")
+        ext["dep_id"] = uid(f"dep:TempoCam->{name}")
+        ext["embed_bf_id"] = uid(f"bf:TempoCam:Embed:{name}.appex")
 
-    def add_build_file(target_name: str, rel_path: str) -> str:
+    build_files: list[tuple[str, str, str, str | None]] = []
+
+    def add_build_file(target_name: str, rel_path: str, extra_settings: str | None = None) -> str:
         bf_id = uid(f"bf:{target_name}:{rel_path}")
         ref_id = uid(f"fileref:{rel_path}")
-        build_files.append((bf_id, ref_id, Path(rel_path).name))
+        build_files.append((bf_id, ref_id, Path(rel_path).name, extra_settings))
         return bf_id
 
-    app_source_bfs = [add_build_file("TempoCam", p) for p in app_swift]
+    app_source_bfs = [add_build_file("TempoCam", p) for p in (shared_swift + app_swift)]
     app_resource_bfs = [add_build_file("TempoCam", p) for p in app_resources]
+
+    for ext in extensions:
+        name = ext["name"]
+        build_files.append((
+            ext["embed_bf_id"],
+            ext["product_id"],
+            f"{name}.appex",
+            "settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; ",
+        ))
+        ext["source_bfs"] = [add_build_file(name, p) for p in ext["sources"]]
+        ext["resource_bfs"] = [add_build_file(name, p) for p in ext["resources"]]
+
     test_source_bfs = [add_build_file("TempoCamTests", p) for p in test_swift]
 
     groups: dict[str, dict] = {"": {"id": main_group_id, "name": None, "subdirs": set(), "files": []}}
@@ -146,12 +198,25 @@ def generate() -> None:
         "",
         "/* Begin PBXBuildFile section */",
     ]
-    for bf_id, ref_id, name in build_files:
-        lines.append(f"\t\t{bf_id} /* {name} */ = {{isa = PBXBuildFile; fileRef = {ref_id} /* {name} */; }};")
+    for bf_id, ref_id, name, extra in build_files:
+        extra_str = extra or ""
+        lines.append(f"\t\t{bf_id} /* {name} */ = {{isa = PBXBuildFile; fileRef = {ref_id} /* {name} */; {extra_str}}};")
     lines.extend([
         "/* End PBXBuildFile section */",
         "",
         "/* Begin PBXContainerItemProxy section */",
+    ])
+    for ext in extensions:
+        lines.append(
+            f"\t\t{ext['proxy_id']} /* PBXContainerItemProxy */ = {{\n"
+            f"\t\t\tisa = PBXContainerItemProxy;\n"
+            f"\t\t\tcontainerPortal = {project_id} /* Project object */;\n"
+            f"\t\t\tproxyType = 1;\n"
+            f"\t\t\tremoteGlobalIDString = {ext['target_id']};\n"
+            f"\t\t\tremoteInfo = {ext['name']};\n"
+            f"\t\t}};"
+        )
+    lines.extend([
         f"\t\t{app_proxy_id} /* PBXContainerItemProxy */ = {{",
         "\t\t\tisa = PBXContainerItemProxy;",
         f"\t\t\tcontainerPortal = {project_id} /* Project object */;",
@@ -160,6 +225,28 @@ def generate() -> None:
         "\t\t\tremoteInfo = TempoCam;",
         "\t\t};",
         "/* End PBXContainerItemProxy section */",
+        "",
+        "/* Begin PBXCopyFilesBuildPhase section */",
+    ])
+    embed_lines = "\n".join(
+        f"\t\t\t\t{ext['embed_bf_id']} /* {ext['name']}.appex in Embed Foundation Extensions */,"
+        for ext in extensions
+    )
+    lines.append(
+        f"\t\t{app_embed_ext_phase} /* Embed Foundation Extensions */ = {{\n"
+        f"\t\t\tisa = PBXCopyFilesBuildPhase;\n"
+        f"\t\t\tbuildActionMask = 2147483647;\n"
+        f"\t\t\tdstPath = \"\";\n"
+        f"\t\t\tdstSubfolderSpec = 13;\n"
+        f"\t\t\tfiles = (\n"
+        f"{embed_lines}\n"
+        f"\t\t\t);\n"
+        f"\t\t\tname = \"Embed Foundation Extensions\";\n"
+        f"\t\t\trunOnlyForDeploymentPostprocessing = 0;\n"
+        f"\t\t}};"
+    )
+    lines.extend([
+        "/* End PBXCopyFilesBuildPhase section */",
         "",
         "/* Begin PBXFileReference section */",
     ])
@@ -175,6 +262,12 @@ def generate() -> None:
         f"\t\t{app_product_id} /* TempoCam.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; "
         f"includeInIndex = 0; path = TempoCam.app; sourceTree = BUILT_PRODUCTS_DIR; }};"
     )
+    for ext in extensions:
+        name = ext["name"]
+        lines.append(
+            f"\t\t{ext['product_id']} /* {name}.appex */ = {{isa = PBXFileReference; explicitFileType = \"wrapper.app-extension\"; "
+            f"includeInIndex = 0; path = {name}.appex; sourceTree = BUILT_PRODUCTS_DIR; }};"
+        )
     lines.append(
         f"\t\t{test_product_id} /* TempoCamTests.xctest */ = {{isa = PBXFileReference; explicitFileType = wrapper.cfbundle; "
         f"includeInIndex = 0; path = TempoCamTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; }};"
@@ -184,7 +277,10 @@ def generate() -> None:
         "",
         "/* Begin PBXFrameworksBuildPhase section */",
     ])
-    for pid, label in [(app_frameworks_phase, "TempoCam"), (test_frameworks_phase, "TempoCamTests")]:
+    fw_phases = [(app_frameworks_phase, "TempoCam")] + [
+        (ext["frameworks_phase"], ext["name"]) for ext in extensions
+    ] + [(test_frameworks_phase, "TempoCamTests")]
+    for pid, label in fw_phases:
         lines.append(
             f"\t\t{pid} /* Frameworks ({label}) */ = {{\n"
             f"\t\t\tisa = PBXFrameworksBuildPhase;\n"
@@ -219,12 +315,14 @@ def generate() -> None:
             f"\t\t\tsourceTree = \"<group>\";\n"
             f"\t\t}};"
         )
+    prod_children = [f"\t\t\t\t{app_product_id} /* TempoCam.app */,"] + [
+        f"\t\t\t\t{ext['product_id']} /* {ext['name']}.appex */," for ext in extensions
+    ] + [f"\t\t\t\t{test_product_id} /* TempoCamTests.xctest */,"]
     lines.append(
         f"\t\t{products_group_id} /* Products */ = {{\n"
         f"\t\t\tisa = PBXGroup;\n"
         f"\t\t\tchildren = (\n"
-        f"\t\t\t\t{app_product_id} /* TempoCam.app */,\n"
-        f"\t\t\t\t{test_product_id} /* TempoCamTests.xctest */,\n"
+        + "\n".join(prod_children) + "\n"
         f"\t\t\t);\n"
         f"\t\t\tname = Products;\n"
         f"\t\t\tsourceTree = \"<group>\";\n"
@@ -234,23 +332,53 @@ def generate() -> None:
         "/* End PBXGroup section */",
         "",
         "/* Begin PBXNativeTarget section */",
-        f"\t\t{app_target_id} /* TempoCam */ = {{",
-        "\t\t\tisa = PBXNativeTarget;",
-        f"\t\t\tbuildConfigurationList = {app_cfg_list_id} /* Build configuration list for PBXNativeTarget \"TempoCam\" */;",
-        "\t\t\tbuildPhases = (",
-        f"\t\t\t\t{app_sources_phase} /* Sources */,",
-        f"\t\t\t\t{app_frameworks_phase} /* Frameworks */,",
-        f"\t\t\t\t{app_resources_phase} /* Resources */,",
-        "\t\t\t);",
-        "\t\t\tbuildRules = (",
-        "\t\t\t);",
-        "\t\t\tdependencies = (",
-        "\t\t\t);",
-        "\t\t\tname = TempoCam;",
-        "\t\t\tproductName = TempoCam;",
-        f"\t\t\tproductReference = {app_product_id} /* TempoCam.app */;",
-        "\t\t\tproductType = \"com.apple.product-type.application\";",
-        "\t\t};",
+    ])
+    app_dep_lines = "\n".join(
+        f"\t\t\t\t{ext['dep_id']} /* PBXTargetDependency */," for ext in extensions
+    )
+    lines.append(
+        f"\t\t{app_target_id} /* TempoCam */ = {{\n"
+        f"\t\t\tisa = PBXNativeTarget;\n"
+        f"\t\t\tbuildConfigurationList = {app_cfg_list_id} /* Build configuration list for PBXNativeTarget \"TempoCam\" */;\n"
+        f"\t\t\tbuildPhases = (\n"
+        f"\t\t\t\t{app_sources_phase} /* Sources */,\n"
+        f"\t\t\t\t{app_frameworks_phase} /* Frameworks */,\n"
+        f"\t\t\t\t{app_resources_phase} /* Resources */,\n"
+        f"\t\t\t\t{app_embed_ext_phase} /* Embed Foundation Extensions */,\n"
+        f"\t\t\t);\n"
+        f"\t\t\tbuildRules = (\n"
+        f"\t\t\t);\n"
+        f"\t\t\tdependencies = (\n"
+        f"{app_dep_lines}\n"
+        f"\t\t\t);\n"
+        f"\t\t\tname = TempoCam;\n"
+        f"\t\t\tproductName = TempoCam;\n"
+        f"\t\t\tproductReference = {app_product_id} /* TempoCam.app */;\n"
+        f"\t\t\tproductType = \"com.apple.product-type.application\";\n"
+        f"\t\t}};"
+    )
+    for ext in extensions:
+        name = ext["name"]
+        lines.append(
+            f"\t\t{ext['target_id']} /* {name} */ = {{\n"
+            f"\t\t\tisa = PBXNativeTarget;\n"
+            f"\t\t\tbuildConfigurationList = {ext['cfg_list_id']} /* Build configuration list for PBXNativeTarget \"{name}\" */;\n"
+            f"\t\t\tbuildPhases = (\n"
+            f"\t\t\t\t{ext['sources_phase']} /* Sources */,\n"
+            f"\t\t\t\t{ext['frameworks_phase']} /* Frameworks */,\n"
+            f"\t\t\t\t{ext['resources_phase']} /* Resources */,\n"
+            f"\t\t\t);\n"
+            f"\t\t\tbuildRules = (\n"
+            f"\t\t\t);\n"
+            f"\t\t\tdependencies = (\n"
+            f"\t\t\t);\n"
+            f"\t\t\tname = {name};\n"
+            f"\t\t\tproductName = {name};\n"
+            f"\t\t\tproductReference = {ext['product_id']} /* {name}.appex */;\n"
+            f"\t\t\tproductType = \"com.apple.product-type.app-extension\";\n"
+            f"\t\t}};"
+        )
+    lines.extend([
         f"\t\t{test_target_id} /* TempoCamTests */ = {{",
         "\t\t\tisa = PBXNativeTarget;",
         f"\t\t\tbuildConfigurationList = {test_cfg_list_id} /* Build configuration list for PBXNativeTarget \"TempoCamTests\" */;",
@@ -272,40 +400,49 @@ def generate() -> None:
         "/* End PBXNativeTarget section */",
         "",
         "/* Begin PBXProject section */",
-        f"\t\t{project_id} /* Project object */ = {{",
-        "\t\t\tisa = PBXProject;",
-        "\t\t\tattributes = {",
-        "\t\t\t\tBuildIndependentTargetsInParallel = 1;",
-        "\t\t\t\tLastSwiftUpdateCheck = 2660;",
-        "\t\t\t\tLastUpgradeCheck = 2660;",
-        "\t\t\t\tTargetAttributes = {",
-        f"\t\t\t\t\t{test_target_id} = {{",
-        f"\t\t\t\t\t\tTestTargetID = {app_target_id};",
-        "\t\t\t\t\t};",
-        "\t\t\t\t};",
-        "\t\t\t};",
-        f"\t\t\tbuildConfigurationList = {project_cfg_list_id} /* Build configuration list for PBXProject \"TempoCam\" */;",
-        "\t\t\tcompatibilityVersion = \"Xcode 15.0\";",
-        "\t\t\tdevelopmentRegion = en;",
-        "\t\t\thasScannedForEncodings = 0;",
-        "\t\t\tknownRegions = (",
-        "\t\t\t\ten,",
-        "\t\t\t\tBase,",
-        "\t\t\t);",
-        f"\t\t\tmainGroup = {main_group_id};",
-        f"\t\t\tproductRefGroup = {products_group_id} /* Products */;",
-        "\t\t\tprojectDirPath = \"\";",
-        "\t\t\tprojectRoot = \"\";",
-        "\t\t\ttargets = (",
-        f"\t\t\t\t{app_target_id} /* TempoCam */,",
-        f"\t\t\t\t{test_target_id} /* TempoCamTests */,",
-        "\t\t\t);",
-        "\t\t};",
+    ])
+    target_list_lines = [f"\t\t\t\t{app_target_id} /* TempoCam */,"] + [
+        f"\t\t\t\t{ext['target_id']} /* {ext['name']} */," for ext in extensions
+    ] + [f"\t\t\t\t{test_target_id} /* TempoCamTests */,"]
+    lines.append(
+        f"\t\t{project_id} /* Project object */ = {{\n"
+        f"\t\t\tisa = PBXProject;\n"
+        f"\t\t\tattributes = {{\n"
+        f"\t\t\t\tBuildIndependentTargetsInParallel = 1;\n"
+        f"\t\t\t\tLastSwiftUpdateCheck = 2660;\n"
+        f"\t\t\t\tLastUpgradeCheck = 2660;\n"
+        f"\t\t\t\tTargetAttributes = {{\n"
+        f"\t\t\t\t\t{test_target_id} = {{\n"
+        f"\t\t\t\t\t\tTestTargetID = {app_target_id};\n"
+        f"\t\t\t\t\t}};\n"
+        f"\t\t\t\t}};\n"
+        f"\t\t\t}};\n"
+        f"\t\t\tbuildConfigurationList = {project_cfg_list_id} /* Build configuration list for PBXProject \"TempoCam\" */;\n"
+        f"\t\t\tcompatibilityVersion = \"Xcode 15.0\";\n"
+        f"\t\t\tdevelopmentRegion = en;\n"
+        f"\t\t\thasScannedForEncodings = 0;\n"
+        f"\t\t\tknownRegions = (\n"
+        f"\t\t\t\ten,\n"
+        f"\t\t\t\tBase,\n"
+        f"\t\t\t);\n"
+        f"\t\t\tmainGroup = {main_group_id};\n"
+        f"\t\t\tproductRefGroup = {products_group_id} /* Products */;\n"
+        f"\t\t\tprojectDirPath = \"\";\n"
+        f"\t\t\tprojectRoot = \"\";\n"
+        f"\t\t\ttargets = (\n"
+        + "\n".join(target_list_lines) + "\n"
+        f"\t\t\t);\n"
+        f"\t\t}};"
+    )
+    lines.extend([
         "/* End PBXProject section */",
         "",
         "/* Begin PBXResourcesBuildPhase section */",
     ])
-    for pid, bfs, label in [(app_resources_phase, app_resource_bfs, "TempoCam"), (test_resources_phase, [], "TempoCamTests")]:
+    res_phases = [(app_resources_phase, app_resource_bfs, "TempoCam")] + [
+        (ext["resources_phase"], ext["resource_bfs"], ext["name"]) for ext in extensions
+    ] + [(test_resources_phase, [], "TempoCamTests")]
+    for pid, bfs, label in res_phases:
         entries = "\n".join(f"\t\t\t\t{b}," for b in bfs)
         files_block = f"\n{entries}\n" if entries else "\n"
         lines.append(
@@ -321,7 +458,10 @@ def generate() -> None:
         "",
         "/* Begin PBXSourcesBuildPhase section */",
     ])
-    for pid, bfs, label in [(app_sources_phase, app_source_bfs, "TempoCam"), (test_sources_phase, test_source_bfs, "TempoCamTests")]:
+    src_phases = [(app_sources_phase, app_source_bfs, "TempoCam")] + [
+        (ext["sources_phase"], ext["source_bfs"], ext["name"]) for ext in extensions
+    ] + [(test_sources_phase, test_source_bfs, "TempoCamTests")]
+    for pid, bfs, label in src_phases:
         entries = "\n".join(f"\t\t\t\t{b}," for b in bfs)
         files_block = f"\n{entries}\n" if entries else "\n"
         lines.append(
@@ -336,6 +476,16 @@ def generate() -> None:
         "/* End PBXSourcesBuildPhase section */",
         "",
         "/* Begin PBXTargetDependency section */",
+    ])
+    for ext in extensions:
+        lines.append(
+            f"\t\t{ext['dep_id']} /* PBXTargetDependency */ = {{\n"
+            f"\t\t\tisa = PBXTargetDependency;\n"
+            f"\t\t\ttarget = {ext['target_id']} /* {ext['name']} */;\n"
+            f"\t\t\ttargetProxy = {ext['proxy_id']} /* PBXContainerItemProxy */;\n"
+            f"\t\t}};"
+        )
+    lines.extend([
         f"\t\t{test_dep_app_id} /* PBXTargetDependency */ = {{",
         "\t\t\tisa = PBXTargetDependency;",
         f"\t\t\ttarget = {app_target_id} /* TempoCam */;",
@@ -411,9 +561,27 @@ def generate() -> None:
         (project_release_id, "Release", project_release_settings),
         (app_debug_id, "Debug", app_common),
         (app_release_id, "Release", app_common),
+    ]
+    for ext in extensions:
+        ext_settings = {
+            "APPLICATION_EXTENSION_API_ONLY": "YES",
+            "CODE_SIGN_ENTITLEMENTS": ext["entitlements"],
+            "INFOPLIST_FILE": ext["info_plist"],
+            "LD_RUNPATH_SEARCH_PATHS": [
+                "$(inherited)",
+                "@executable_path/Frameworks",
+                "@executable_path/../../Frameworks",
+            ],
+            "PRODUCT_BUNDLE_IDENTIFIER": f"$(APP_BUNDLE_ID){ext['bundle_suffix']}",
+            "PRODUCT_NAME": "$(TARGET_NAME)",
+            "SKIP_INSTALL": "YES",
+        }
+        build_configs.append((ext["debug_id"], "Debug", ext_settings))
+        build_configs.append((ext["release_id"], "Release", ext_settings))
+    build_configs.extend([
         (test_debug_id, "Debug", test_common),
         (test_release_id, "Release", test_common),
-    ]
+    ])
 
     lines.append("/* Begin XCBuildConfiguration section */")
     for cid, name, settings in build_configs:
@@ -432,11 +600,16 @@ def generate() -> None:
         "",
         "/* Begin XCConfigurationList section */",
     ])
-    for list_id, dbg, rel, desc in [
+    cfg_lists = [
         (project_cfg_list_id, project_debug_id, project_release_id, 'PBXProject "TempoCam"'),
         (app_cfg_list_id, app_debug_id, app_release_id, 'PBXNativeTarget "TempoCam"'),
+    ] + [
+        (ext["cfg_list_id"], ext["debug_id"], ext["release_id"], f'PBXNativeTarget "{ext["name"]}"')
+        for ext in extensions
+    ] + [
         (test_cfg_list_id, test_debug_id, test_release_id, 'PBXNativeTarget "TempoCamTests"'),
-    ]:
+    ]
+    for list_id, dbg, rel, desc in cfg_lists:
         lines.append(
             f"\t\t{list_id} /* Build configuration list for {desc} */ = {{\n"
             f"\t\t\tisa = XCConfigurationList;\n"
@@ -471,6 +644,25 @@ def generate() -> None:
         encoding="utf-8",
     )
 
+    ext_scheme_entries = ""
+    for ext in extensions:
+        name = ext["name"]
+        ext_scheme_entries += f'''         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "{ext['target_id']}"
+               BuildableName = "{name}.appex"
+               BlueprintName = "{name}"
+               ReferencedContainer = "container:TempoCam.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+'''
+
     schemes_dir = PROJ_DIR / "xcshareddata" / "xcschemes"
     schemes_dir.mkdir(parents=True, exist_ok=True)
     scheme_xml = f'''<?xml version="1.0" encoding="UTF-8"?>
@@ -495,7 +687,7 @@ def generate() -> None:
                ReferencedContainer = "container:TempoCam.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
-         <BuildActionEntry
+{ext_scheme_entries}         <BuildActionEntry
             buildForTesting = "YES"
             buildForRunning = "NO"
             buildForProfiling = "NO"
@@ -580,7 +772,8 @@ def generate() -> None:
 </Scheme>
 '''
     (schemes_dir / "TempoCam.xcscheme").write_text(scheme_xml, encoding="utf-8")
-    print(f"Generated TempoCam.xcodeproj ({len(app_swift)} App Swift, {len(test_swift)} Test Swift files).")
+    widget_count = len(extensions[0]["sources"])
+    print(f"Generated TempoCam.xcodeproj ({len(app_swift)} App, {len(shared_swift)} Shared, {widget_count} Widget, {len(test_swift)} Test Swift files).")
 
 
 if __name__ == "__main__":

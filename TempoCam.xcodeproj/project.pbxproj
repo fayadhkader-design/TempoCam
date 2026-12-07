@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		54274F602A9B8FDB199F1F35 /* WidgetSnapshotStore.swift */ = {isa = PBXBuildFile; fileRef = 9EC33CF6FC789135912E4849 /* WidgetSnapshotStore.swift */; };
 		379718C8F8A6D690405B1FE0 /* RootTabView.swift */ = {isa = PBXBuildFile; fileRef = 7B1629EC0BA93DE06111A1C7 /* RootTabView.swift */; };
 		F82513D7589C47AB6E76BC0F /* TempoCamApp.swift */ = {isa = PBXBuildFile; fileRef = D55FC9637EF64C8F310CE7FE /* TempoCamApp.swift */; };
 		E4A26F7974ED2AAFF81B233D /* PitchTapeView.swift */ = {isa = PBXBuildFile; fileRef = 1CC8F954A1077D63D24A7BBD /* PitchTapeView.swift */; };
@@ -36,12 +37,19 @@
 		954702849564C17E2F5DD006 /* StudioAudioEngine.swift */ = {isa = PBXBuildFile; fileRef = AF0413D82F31A7EDD17F061D /* StudioAudioEngine.swift */; };
 		54D29131DF3FDDC6576AA27E /* GhostFrameStore.swift */ = {isa = PBXBuildFile; fileRef = 8B06F0025F2ABD899F7FE407 /* GhostFrameStore.swift */; };
 		4806C6AD611ED8C5282C8515 /* StudioCameraEngine.swift */ = {isa = PBXBuildFile; fileRef = 5D375225E42C516A389BD2E5 /* StudioCameraEngine.swift */; };
+		5A4BC1BC979F0CC1E71D60EE /* MontageReelExporter.swift */ = {isa = PBXBuildFile; fileRef = 0F87C90C53FFD0E1B1FEECC2 /* MontageReelExporter.swift */; };
 		DA3ED95EE68A12532C4785CC /* SplitReelExporter.swift */ = {isa = PBXBuildFile; fileRef = 5C50806AB5C6B0F5D7B40DD7 /* SplitReelExporter.swift */; };
+		E75D187F8F270A323BF1DDF5 /* StoryStickerRenderer.swift */ = {isa = PBXBuildFile; fileRef = C0F701280B9145945E12FF10 /* StoryStickerRenderer.swift */; };
+		00B3A9AA569C8C0EA4B7AF09 /* TimelapseOverlayExporter.swift */ = {isa = PBXBuildFile; fileRef = A91C93E2332B217F402A6A3C /* TimelapseOverlayExporter.swift */; };
 		35DD82C6567DD267EF3D19C9 /* CloudKitGroupService.swift */ = {isa = PBXBuildFile; fileRef = 6080D3204F40B261306EEC17 /* CloudKitGroupService.swift */; };
 		5E4C2A6611FBD908A82A13A4 /* SampleStudioSeeder.swift */ = {isa = PBXBuildFile; fileRef = 1D9285AA59D09973EDD59FC8 /* SampleStudioSeeder.swift */; };
 		C7761C125FF303835119D171 /* ProEntitlementManager.swift */ = {isa = PBXBuildFile; fileRef = A27674030AD7F5CEAF46FC2F /* ProEntitlementManager.swift */; };
 		A99D0670FFD4627FC5CE089F /* Assets.xcassets */ = {isa = PBXBuildFile; fileRef = 826636EABF37C2E4C52F2F5E /* Assets.xcassets */; };
 		4ADAF98EB7169345C0D8214A /* PrivacyInfo.xcprivacy */ = {isa = PBXBuildFile; fileRef = 93C41CCC59FEEB89D0868D07 /* PrivacyInfo.xcprivacy */; };
+		4341258D0FD1ADDB403490F1 /* TempoCamWidgets.appex */ = {isa = PBXBuildFile; fileRef = 9178B94C80B9BFF8719408D4 /* TempoCamWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		720FA9AB1BCA1CABF467AB30 /* WidgetSnapshotStore.swift */ = {isa = PBXBuildFile; fileRef = 9EC33CF6FC789135912E4849 /* WidgetSnapshotStore.swift */; };
+		68F70D81E62058A93D92D70B /* TempoCamWidget.swift */ = {isa = PBXBuildFile; fileRef = D8381B0B12F781315B902B13 /* TempoCamWidget.swift */; };
+		B04905338B3C8FDD352D5B0E /* PrivacyInfo.xcprivacy */ = {isa = PBXBuildFile; fileRef = 94AF628E096C03482915387D /* PrivacyInfo.xcprivacy */; };
 		00F093A76AEFEA34E7ED69DE /* ActivePlayingGateTests.swift */ = {isa = PBXBuildFile; fileRef = 59B3DFFD1884FA37050E1DCE /* ActivePlayingGateTests.swift */; };
 		3DC4D213A743AE1BB970E9B8 /* CloudKitGroupModelsTests.swift */ = {isa = PBXBuildFile; fileRef = 416784EA06FFAA27F4DC9335 /* CloudKitGroupModelsTests.swift */; };
 		2413E2ECF262ECA52DBAFA2A /* PitchDetectorTests.swift */ = {isa = PBXBuildFile; fileRef = 9D467559E4D15BD824BCE128 /* PitchDetectorTests.swift */; };
@@ -51,6 +59,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		A0EAC9B3BCC4E4257B11B98B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B5988407B440C3B34D5C344E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1EAEBC36764C0CE4417784EE;
+			remoteInfo = TempoCamWidgets;
+		};
 		A3107D064DF95076E7FC1D49 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = B5988407B440C3B34D5C344E /* Project object */;
@@ -60,12 +75,27 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		AD59B0BE0D1B18012858EEA4 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				4341258D0FD1ADDB403490F1 /* TempoCamWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		2FBAED0778F4427EB6D19A4E /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = "Base.xcconfig"; path = "Config/Base.xcconfig"; sourceTree = SOURCE_ROOT; };
 		21AEFD940B78C5B36E73E3FE /* Secrets.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text; name = "Secrets.xcconfig.example"; path = "Config/Secrets.xcconfig.example"; sourceTree = SOURCE_ROOT; };
 		6D693E0FFF8AA9931D983AE7 /* DESIGN.md */ = {isa = PBXFileReference; lastKnownFileType = text; name = "DESIGN.md"; path = "DESIGN.md"; sourceTree = SOURCE_ROOT; };
 		877F13621333D579379F33E3 /* PRODUCT.md */ = {isa = PBXFileReference; lastKnownFileType = text; name = "PRODUCT.md"; path = "PRODUCT.md"; sourceTree = SOURCE_ROOT; };
 		B66BCDC810D3FCEA23D284EF /* README.md */ = {isa = PBXFileReference; lastKnownFileType = text; name = "README.md"; path = "README.md"; sourceTree = SOURCE_ROOT; };
+		9EC33CF6FC789135912E4849 /* WidgetSnapshotStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WidgetSnapshotStore.swift"; path = "Shared/WidgetSnapshotStore.swift"; sourceTree = SOURCE_ROOT; };
 		7B1629EC0BA93DE06111A1C7 /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RootTabView.swift"; path = "TempoCam/App/RootTabView.swift"; sourceTree = SOURCE_ROOT; };
 		D55FC9637EF64C8F310CE7FE /* TempoCamApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TempoCamApp.swift"; path = "TempoCam/App/TempoCamApp.swift"; sourceTree = SOURCE_ROOT; };
 		1CC8F954A1077D63D24A7BBD /* PitchTapeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PitchTapeView.swift"; path = "TempoCam/Components/PitchTapeView.swift"; sourceTree = SOURCE_ROOT; };
@@ -100,7 +130,10 @@
 		AF0413D82F31A7EDD17F061D /* StudioAudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "StudioAudioEngine.swift"; path = "TempoCam/Services/Audio/StudioAudioEngine.swift"; sourceTree = SOURCE_ROOT; };
 		8B06F0025F2ABD899F7FE407 /* GhostFrameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GhostFrameStore.swift"; path = "TempoCam/Services/Camera/GhostFrameStore.swift"; sourceTree = SOURCE_ROOT; };
 		5D375225E42C516A389BD2E5 /* StudioCameraEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "StudioCameraEngine.swift"; path = "TempoCam/Services/Camera/StudioCameraEngine.swift"; sourceTree = SOURCE_ROOT; };
+		0F87C90C53FFD0E1B1FEECC2 /* MontageReelExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MontageReelExporter.swift"; path = "TempoCam/Services/Export/MontageReelExporter.swift"; sourceTree = SOURCE_ROOT; };
 		5C50806AB5C6B0F5D7B40DD7 /* SplitReelExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SplitReelExporter.swift"; path = "TempoCam/Services/Export/SplitReelExporter.swift"; sourceTree = SOURCE_ROOT; };
+		C0F701280B9145945E12FF10 /* StoryStickerRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "StoryStickerRenderer.swift"; path = "TempoCam/Services/Export/StoryStickerRenderer.swift"; sourceTree = SOURCE_ROOT; };
+		A91C93E2332B217F402A6A3C /* TimelapseOverlayExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TimelapseOverlayExporter.swift"; path = "TempoCam/Services/Export/TimelapseOverlayExporter.swift"; sourceTree = SOURCE_ROOT; };
 		6080D3204F40B261306EEC17 /* CloudKitGroupService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CloudKitGroupService.swift"; path = "TempoCam/Services/Groups/CloudKitGroupService.swift"; sourceTree = SOURCE_ROOT; };
 		1D9285AA59D09973EDD59FC8 /* SampleStudioSeeder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SampleStudioSeeder.swift"; path = "TempoCam/Services/SampleStudioSeeder.swift"; sourceTree = SOURCE_ROOT; };
 		A27674030AD7F5CEAF46FC2F /* ProEntitlementManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ProEntitlementManager.swift"; path = "TempoCam/Services/StoreKit/ProEntitlementManager.swift"; sourceTree = SOURCE_ROOT; };
@@ -110,12 +143,24 @@
 		30B10FB29C3FE7248E186DBB /* PracticeStatsCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PracticeStatsCalculatorTests.swift"; path = "TempoCamTests/PracticeStatsCalculatorTests.swift"; sourceTree = SOURCE_ROOT; };
 		86DE935CB1386162EE376CA7 /* ProEntitlementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ProEntitlementTests.swift"; path = "TempoCamTests/ProEntitlementTests.swift"; sourceTree = SOURCE_ROOT; };
 		1A5378866DDD88D530C28ECE /* SplitReelExporterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SplitReelExporterTests.swift"; path = "TempoCamTests/SplitReelExporterTests.swift"; sourceTree = SOURCE_ROOT; };
+		02E85ECF326765E0CB8FF8B3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "Info.plist"; path = "TempoCamWidgets/Info.plist"; sourceTree = SOURCE_ROOT; };
+		94AF628E096C03482915387D /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = "PrivacyInfo.xcprivacy"; path = "TempoCamWidgets/PrivacyInfo.xcprivacy"; sourceTree = SOURCE_ROOT; };
+		D8381B0B12F781315B902B13 /* TempoCamWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TempoCamWidget.swift"; path = "TempoCamWidgets/TempoCamWidget.swift"; sourceTree = SOURCE_ROOT; };
+		9202F1F05B4D05379DCBF15D /* TempoCamWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = "TempoCamWidgets.entitlements"; path = "TempoCamWidgets/TempoCamWidgets.entitlements"; sourceTree = SOURCE_ROOT; };
 		18246167E67A06A9A0B284FC /* TempoCam.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TempoCam.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9178B94C80B9BFF8719408D4 /* TempoCamWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TempoCamWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		85BC37F32D339307FB3D9101 /* TempoCamTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TempoCamTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		2817C10C3805A0422C89A0CA /* Frameworks (TempoCam) */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A82F6BC5E57D34FCABA86F8E /* Frameworks (TempoCamWidgets) */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -136,8 +181,10 @@
 			isa = PBXGroup;
 			children = (
 				5619E268CFFE28118C19FC6A /* Config */,
+				44C7E229889FE9D1BB841A79 /* Shared */,
 				3A18410F46AC574DF4E22112 /* TempoCam */,
 				1BBDE91A5F14860178819905 /* TempoCamTests */,
+				41E46B2D63C742A37DDCE6AB /* TempoCamWidgets */,
 				6D693E0FFF8AA9931D983AE7 /* DESIGN.md */,
 				877F13621333D579379F33E3 /* PRODUCT.md */,
 				B66BCDC810D3FCEA23D284EF /* README.md */,
@@ -152,6 +199,14 @@
 				21AEFD940B78C5B36E73E3FE /* Secrets.xcconfig.example */,
 			);
 			name = Config;
+			sourceTree = "<group>";
+		};
+		44C7E229889FE9D1BB841A79 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				9EC33CF6FC789135912E4849 /* WidgetSnapshotStore.swift */,
+			);
+			name = Shared;
 			sourceTree = "<group>";
 		};
 		3A18410F46AC574DF4E22112 /* TempoCam */ = {
@@ -338,7 +393,10 @@
 		0166EC89D8E761B25B10974B /* Export */ = {
 			isa = PBXGroup;
 			children = (
+				0F87C90C53FFD0E1B1FEECC2 /* MontageReelExporter.swift */,
 				5C50806AB5C6B0F5D7B40DD7 /* SplitReelExporter.swift */,
+				C0F701280B9145945E12FF10 /* StoryStickerRenderer.swift */,
+				A91C93E2332B217F402A6A3C /* TimelapseOverlayExporter.swift */,
 			);
 			name = Export;
 			sourceTree = "<group>";
@@ -372,10 +430,22 @@
 			name = TempoCamTests;
 			sourceTree = "<group>";
 		};
+		41E46B2D63C742A37DDCE6AB /* TempoCamWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				02E85ECF326765E0CB8FF8B3 /* Info.plist */,
+				94AF628E096C03482915387D /* PrivacyInfo.xcprivacy */,
+				D8381B0B12F781315B902B13 /* TempoCamWidget.swift */,
+				9202F1F05B4D05379DCBF15D /* TempoCamWidgets.entitlements */,
+			);
+			name = TempoCamWidgets;
+			sourceTree = "<group>";
+		};
 		5151B46607EBC8890D8DFCC2 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				18246167E67A06A9A0B284FC /* TempoCam.app */,
+				9178B94C80B9BFF8719408D4 /* TempoCamWidgets.appex */,
 				85BC37F32D339307FB3D9101 /* TempoCamTests.xctest */,
 			);
 			name = Products;
@@ -391,15 +461,34 @@
 				D44C529825E2DDCC3620E528 /* Sources */,
 				2817C10C3805A0422C89A0CA /* Frameworks */,
 				E22297DDDF476473D52EDBFF /* Resources */,
+				AD59B0BE0D1B18012858EEA4 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				8A9D14D8A2F083223AA661FE /* PBXTargetDependency */,
 			);
 			name = TempoCam;
 			productName = TempoCam;
 			productReference = 18246167E67A06A9A0B284FC /* TempoCam.app */;
 			productType = "com.apple.product-type.application";
+		};
+		1EAEBC36764C0CE4417784EE /* TempoCamWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0ED1EB502D7B7C8E74601E29 /* Build configuration list for PBXNativeTarget "TempoCamWidgets" */;
+			buildPhases = (
+				1BE68E99672E631DADC5A821 /* Sources */,
+				A82F6BC5E57D34FCABA86F8E /* Frameworks */,
+				52DE17CABB803FCF1BF6D218 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TempoCamWidgets;
+			productName = TempoCamWidgets;
+			productReference = 9178B94C80B9BFF8719408D4 /* TempoCamWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 		7787B2F5D7368E1C17946177 /* TempoCamTests */ = {
 			isa = PBXNativeTarget;
@@ -448,6 +537,7 @@
 			projectRoot = "";
 			targets = (
 				FB4820CEB0CD0F95308B2E89 /* TempoCam */,
+				1EAEBC36764C0CE4417784EE /* TempoCamWidgets */,
 				7787B2F5D7368E1C17946177 /* TempoCamTests */,
 			);
 		};
@@ -460,6 +550,14 @@
 			files = (
 				A99D0670FFD4627FC5CE089F,
 				4ADAF98EB7169345C0D8214A,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		52DE17CABB803FCF1BF6D218 /* Resources (TempoCamWidgets) */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B04905338B3C8FDD352D5B0E,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -477,6 +575,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				54274F602A9B8FDB199F1F35,
 				379718C8F8A6D690405B1FE0,
 				F82513D7589C47AB6E76BC0F,
 				E4A26F7974ED2AAFF81B233D,
@@ -506,10 +605,22 @@
 				954702849564C17E2F5DD006,
 				54D29131DF3FDDC6576AA27E,
 				4806C6AD611ED8C5282C8515,
+				5A4BC1BC979F0CC1E71D60EE,
 				DA3ED95EE68A12532C4785CC,
+				E75D187F8F270A323BF1DDF5,
+				00B3A9AA569C8C0EA4B7AF09,
 				35DD82C6567DD267EF3D19C9,
 				5E4C2A6611FBD908A82A13A4,
 				C7761C125FF303835119D171,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1BE68E99672E631DADC5A821 /* Sources (TempoCamWidgets) */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				720FA9AB1BCA1CABF467AB30,
+				68F70D81E62058A93D92D70B,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -529,6 +640,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		8A9D14D8A2F083223AA661FE /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1EAEBC36764C0CE4417784EE /* TempoCamWidgets */;
+			targetProxy = A0EAC9B3BCC4E4257B11B98B /* PBXContainerItemProxy */;
+		};
 		84465DA98FFFD4B828EAD5EE /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = FB4820CEB0CD0F95308B2E89 /* TempoCam */;
@@ -619,6 +735,42 @@
 			};
 			name = Release;
 		};
+		C69E4FFD445836998DB2A370 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 2FBAED0778F4427EB6D19A4E /* Base.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "TempoCamWidgets/TempoCamWidgets.entitlements";
+				INFOPLIST_FILE = "TempoCamWidgets/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		6AA075AA1319F01BB46EBA35 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 2FBAED0778F4427EB6D19A4E /* Base.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "TempoCamWidgets/TempoCamWidgets.entitlements";
+				INFOPLIST_FILE = "TempoCamWidgets/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
 		85E146AAF556D109165A4F11 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 2FBAED0778F4427EB6D19A4E /* Base.xcconfig */;
@@ -660,6 +812,15 @@
 			buildConfigurations = (
 				9FAA183900772F1A05C5C379 /* Debug */,
 				FEA2269E119B637574992CAF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0ED1EB502D7B7C8E74601E29 /* Build configuration list for PBXNativeTarget "TempoCamWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C69E4FFD445836998DB2A370 /* Debug */,
+				6AA075AA1319F01BB46EBA35 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
