@@ -5,6 +5,7 @@ struct StudioCameraView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(CloudKitGroupService.self) private var groupService
 
     @AppStorage("gateThresholdDB") private var gateThresholdDB: Double = Double(AppConstants.Audio.defaultGateThresholdDB)
     @AppStorage("clapTriggerEnabled") private var clapTriggerEnabled: Bool = true
@@ -178,12 +179,13 @@ struct StudioCameraView: View {
             .presentationDetents([.medium])
         }
         .sheet(item: $pendingSummary) { draft in
-            SessionSummarySheet(piece: piece, draft: draft) { note in
-                commitDraft(draft, note: note)
+            SessionSummarySheet(piece: piece, draft: draft) { note, groupID in
+                commitDraft(draft, note: note, shareToGroupID: groupID)
                 dismiss()
             } onDiscard: {
                 pendingSummary = nil
             }
+            .environment(groupService)
         }
     }
 
@@ -521,7 +523,7 @@ struct StudioCameraView: View {
         )
     }
 
-    private func commitDraft(_ draft: SessionDraftSummary, note: String) {
+    private func commitDraft(_ draft: SessionDraftSummary, note: String, shareToGroupID: String?) {
         piece.lastPracticedAt = .now
 
         let session = PracticeSession(
@@ -566,6 +568,27 @@ struct StudioCameraView: View {
                 }
             }
         }
+
+        if let groupID = shareToGroupID {
+            let sharedURL = draft.recordedVideoURL
+            let title = piece.title
+            let dayNum = draft.dayNumber
+            let active = draft.activeSeconds
+            let mode = draft.mode
+            let svc = groupService
+            Task {
+                try? await svc.postSessionToGroup(
+                    groupID: groupID,
+                    pieceTitle: title,
+                    dayNumber: dayNum,
+                    activeSeconds: active,
+                    mode: mode,
+                    videoURL: sharedURL,
+                    note: note
+                )
+            }
+        }
+
         HapticsManager.clapMarked()
     }
 }
