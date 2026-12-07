@@ -67,6 +67,7 @@ enum StudioCaptureMode: String, Codable, CaseIterable, Identifiable, Sendable {
 enum ReelLayoutStyle: String, Codable, CaseIterable, Identifiable, Sendable {
     case sideBySide = "Split"
     case topBottom = "Stacked"
+    case montage = "Montage"
 
     var id: String { rawValue }
 }

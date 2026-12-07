@@ -186,7 +186,7 @@ enum SplitReelExporter {
     /// Computes normalized top-left-origin slot rectangles inside a 1080x1920 9:16 frame.
     static func slotRects(for layout: ReelLayoutStyle, canvasSize: CGSize = renderSize) -> (first: CGRect, latest: CGRect) {
         switch layout {
-        case .sideBySide:
+        case .sideBySide, .montage:
             let halfW = canvasSize.width / 2.0
             return (
                 CGRect(x: 0, y: 0, width: halfW, height: canvasSize.height),
@@ -325,7 +325,7 @@ enum SplitReelExporter {
             // Crisp 2px split divider
             cg.setFillColor(UIColor.white.withAlphaComponent(0.28).cgColor)
             switch config.layout {
-            case .sideBySide:
+            case .sideBySide, .montage:
                 cg.fill(CGRect(x: renderSize.width / 2 - 1, y: 0, width: 2, height: renderSize.height))
             case .topBottom:
                 cg.fill(CGRect(x: 0, y: renderSize.height / 2 - 1, width: renderSize.width, height: 2))
@@ -360,7 +360,7 @@ enum SplitReelExporter {
             let firstLabel = "Day \(config.firstDayNumber) · \(config.firstBPM) BPM"
             let latestLabel = "Day \(config.latestDayNumber) · \(config.latestBPM) BPM"
             switch config.layout {
-            case .sideBySide:
+            case .sideBySide, .montage:
                 drawPill(text: firstLabel, rect: CGRect(x: 42, y: renderSize.height - 210, width: 310, height: 56), in: cg)
                 drawPill(text: latestLabel, rect: CGRect(x: renderSize.width / 2 + 42, y: renderSize.height - 210, width: 326, height: 56), in: cg)
             case .topBottom:
