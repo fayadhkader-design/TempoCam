@@ -82,11 +82,11 @@ final class SplitReelVideoCompositor: NSObject, AVVideoCompositing, @unchecked S
     private let renderQueue = DispatchQueue(label: "com.fayadhkader.tempocam.reelcompositor", qos: .userInitiated)
     private let ciContext = CIContext(options: [.useSoftwareRenderer: false])
 
-    var sourcePixelBufferAttributes: [String: Any]? {
+    var sourcePixelBufferAttributes: [String: any Sendable]? {
         [kCVPixelBufferPixelFormatTypeKey as String: [kCVPixelFormatType_32BGRA]]
     }
 
-    var requiredPixelBufferAttributesForRenderContext: [String: Any] {
+    var requiredPixelBufferAttributesForRenderContext: [String: any Sendable] {
         [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
     }
 
