@@ -3,6 +3,7 @@ import SwiftUI
 
 enum TempoTab: Hashable {
     case studio
+    case groups
     case reels
     case settings
 }
@@ -17,6 +18,12 @@ struct RootTabView: View {
                     Label("Practice", systemImage: "record.circle")
                 }
                 .tag(TempoTab.studio)
+
+            GroupsView()
+                .tabItem {
+                    Label("Groups", systemImage: "person.2")
+                }
+                .tag(TempoTab.groups)
 
             ReelStudioView()
                 .tabItem {

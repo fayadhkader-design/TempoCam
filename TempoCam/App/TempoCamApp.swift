@@ -5,6 +5,7 @@ import SwiftUI
 struct TempoCamApp: App {
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding: Bool = false
     @State private var entitlement = ProEntitlementManager()
+    @State private var groupService = CloudKitGroupService()
 
     let modelContainer: ModelContainer
 
@@ -22,9 +23,11 @@ struct TempoCamApp: App {
         WindowGroup {
             RootContainerView(
                 hasCompletedOnboarding: $hasCompletedOnboarding,
-                entitlement: entitlement
+                entitlement: entitlement,
+                groupService: groupService
             )
             .environment(entitlement)
+            .environment(groupService)
             .modelContainer(modelContainer)
         }
     }
@@ -34,9 +37,11 @@ private struct RootContainerView: View {
     @Environment(\.modelContext) private var modelContext
     @Binding var hasCompletedOnboarding: Bool
     let entitlement: ProEntitlementManager
+    let groupService: CloudKitGroupService
 
     @State private var demoCameraPiece: PracticePiece?
     @State private var demoDetailPiece: PracticePiece?
+    @State private var demoGroup: PracticeGroupDTO?
     @State private var selectedTab: TempoTab
     @State private var showingDemoPaywall = false
 
@@ -44,11 +49,18 @@ private struct RootContainerView: View {
         ProcessInfo.processInfo.arguments
     }
 
-    init(hasCompletedOnboarding: Binding<Bool>, entitlement: ProEntitlementManager) {
+    init(
+        hasCompletedOnboarding: Binding<Bool>,
+        entitlement: ProEntitlementManager,
+        groupService: CloudKitGroupService
+    ) {
         self._hasCompletedOnboarding = hasCompletedOnboarding
         self.entitlement = entitlement
+        self.groupService = groupService
         let args = ProcessInfo.processInfo.arguments
-        if args.contains("-openReels") {
+        if args.contains("-openGroups") {
+            _selectedTab = State(initialValue: .groups)
+        } else if args.contains("-openReels") {
             _selectedTab = State(initialValue: .reels)
         } else if args.contains("-openSettings") {
             _selectedTab = State(initialValue: .settings)
@@ -71,12 +83,20 @@ private struct RootContainerView: View {
         }
         .fullScreenCover(item: $demoCameraPiece) { piece in
             StudioCameraView(piece: piece)
+                .environment(groupService)
         }
         .sheet(item: $demoDetailPiece) { piece in
             NavigationStack {
                 PieceDetailView(piece: piece)
             }
             .environment(entitlement)
+            .environment(groupService)
+        }
+        .sheet(item: $demoGroup) { group in
+            NavigationStack {
+                GroupDetailView(group: group)
+            }
+            .environment(groupService)
         }
         .sheet(isPresented: $showingDemoPaywall) {
             TempoCamProSheet()
@@ -87,6 +107,12 @@ private struct RootContainerView: View {
     private func handleLaunchArguments() async {
         if launchArgs.contains("-seedDemo") {
             await SampleStudioSeeder.seedIfNeeded(into: modelContext, force: false)
+        }
+        if launchArgs.contains("-seedGroup") {
+            await groupService.seedSampleLocalGroup()
+            if launchArgs.contains("-openGroupDetail"), let first = groupService.groups.first {
+                demoGroup = first
+            }
         }
         if launchArgs.contains("-openPaywall") {
             showingDemoPaywall = true
