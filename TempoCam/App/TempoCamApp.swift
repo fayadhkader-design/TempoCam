@@ -11,8 +11,10 @@ struct TempoCamApp: App {
 
     init() {
         do {
+            let config = ModelConfiguration(cloudKitDatabase: .none)
             modelContainer = try ModelContainer(
-                for: PracticePiece.self, PracticeSession.self, PracticeTake.self
+                for: PracticePiece.self, PracticeSession.self, PracticeTake.self,
+                configurations: config
             )
         } catch {
             fatalError("Unable to initialize SwiftData ModelContainer: \(error)")
