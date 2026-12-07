@@ -37,6 +37,7 @@ struct SessionDraftSummary: Identifiable, Sendable {
 
 struct SessionSummarySheet: View {
     @Environment(CloudKitGroupService.self) private var groupService
+    @Environment(ProEntitlementManager.self) private var entitlement
 
     let piece: PracticePiece
     let draft: SessionDraftSummary
@@ -46,7 +47,10 @@ struct SessionSummarySheet: View {
     @State private var note: String = ""
     @State private var selectedGroupID: String = ""
     @State private var showingVideoPreview = false
-    @State private var savedToPhotosMessage: String?
+    @State private var isExportingOverlay = false
+    @State private var renderedOverlayURL: URL?
+    @State private var stickerURL: URL?
+    @State private var statusMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -64,47 +68,100 @@ struct SessionSummarySheet: View {
                             }
                         }
 
-                        // Instant Watch, Save & Share for your Timelapse or Clip (Latent moment)
+                        // Instant Watch, Burn-In Save & Story Sticker (Latent moment)
                         if let videoURL = draft.recordedVideoURL {
-                            HStack(spacing: 8) {
-                                Button {
-                                    HapticsManager.tap()
-                                    showingVideoPreview = true
-                                } label: {
-                                    Label(draft.isTimelapse ? "Watch Timelapse" : "Watch Clip", systemImage: "play.fill")
-                                        .font(TempoType.caption.weight(.semibold))
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    Button {
+                                        HapticsManager.tap()
+                                        showingVideoPreview = true
+                                    } label: {
+                                        Label(draft.isTimelapse ? "Watch" : "Watch Clip", systemImage: "play.fill")
+                                            .font(TempoType.caption.weight(.semibold))
+                                            .foregroundStyle(TempoTheme.textPrimary)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 9)
+                                            .background(Capsule().fill(TempoTheme.surfaceElevated))
+                                    }
+                                    .buttonStyle(.plain)
+
+                                    Button {
+                                        Task { await exportAndSaveToPhotos(videoURL) }
+                                    } label: {
+                                        HStack(spacing: 5) {
+                                            if isExportingOverlay {
+                                                ProgressView().controlSize(.mini)
+                                            } else {
+                                                Image(systemName: "arrow.down.to.line")
+                                                    .font(.caption.weight(.semibold))
+                                            }
+                                            Text(isExportingOverlay ? "Rendering…" : "Save Video")
+                                                .font(TempoType.caption.weight(.semibold))
+                                        }
                                         .foregroundStyle(TempoTheme.textPrimary)
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 9)
                                         .background(Capsule().fill(TempoTheme.surfaceElevated))
-                                }
-                                .buttonStyle(.plain)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .disabled(isExportingOverlay)
 
-                                Button {
-                                    Task { await saveToPhotos(videoURL) }
-                                } label: {
-                                    Label("Save", systemImage: "arrow.down.to.line")
-                                        .font(TempoType.caption.weight(.semibold))
-                                        .foregroundStyle(TempoTheme.textPrimary)
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 9)
-                                        .background(Capsule().fill(TempoTheme.surfaceElevated))
-                                }
-                                .buttonStyle(.plain)
+                                    Button {
+                                        copyStorySticker()
+                                    } label: {
+                                        Label("Story Sticker", systemImage: "doc.on.doc")
+                                            .font(TempoType.caption.weight(.semibold))
+                                            .foregroundStyle(TempoTheme.textPrimary)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 9)
+                                            .background(Capsule().fill(TempoTheme.surfaceElevated))
+                                    }
+                                    .buttonStyle(.plain)
 
-                                ShareLink(item: videoURL) {
-                                    Image(systemName: "square.and.arrow.up")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(TempoTheme.textPrimary)
-                                        .frame(width: 34, height: 34)
-                                        .background(Circle().fill(TempoTheme.surfaceElevated))
+                                    ShareLink(item: renderedOverlayURL ?? videoURL) {
+                                        Image(systemName: "square.and.arrow.up")
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(TempoTheme.textPrimary)
+                                            .frame(width: 34, height: 34)
+                                            .background(Circle().fill(TempoTheme.surfaceElevated))
+                                    }
                                 }
-
-                                Spacer()
                             }
 
-                            if let savedToPhotosMessage {
-                                Text(savedToPhotosMessage)
+                            if let statusMessage {
+                                Text(statusMessage)
+                                    .font(TempoType.caption)
+                                    .foregroundStyle(TempoTheme.inTune)
+                            }
+                        } else {
+                            // Even without camera video, allow copying a crisp Story Sticker
+                            HStack(spacing: 8) {
+                                Button {
+                                    copyStorySticker()
+                                } label: {
+                                    Label("Copy Story Sticker", systemImage: "doc.on.doc")
+                                        .font(TempoType.caption.weight(.semibold))
+                                        .foregroundStyle(TempoTheme.textPrimary)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 9)
+                                        .background(Capsule().fill(TempoTheme.surfaceElevated))
+                                }
+                                .buttonStyle(.plain)
+
+                                if let stickerURL {
+                                    ShareLink(item: stickerURL) {
+                                        Label("Share", systemImage: "square.and.arrow.up")
+                                            .font(TempoType.caption.weight(.semibold))
+                                            .foregroundStyle(TempoTheme.textPrimary)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 9)
+                                            .background(Capsule().fill(TempoTheme.surfaceElevated))
+                                    }
+                                }
+                            }
+
+                            if let statusMessage {
+                                Text(statusMessage)
                                     .font(TempoType.caption)
                                     .foregroundStyle(TempoTheme.inTune)
                             }
@@ -185,14 +242,48 @@ struct SessionSummarySheet: View {
         return draft.takeRelativePath != nil ? "Save Clip" : "Save Session"
     }
 
-    private func saveToPhotos(_ url: URL) async {
+    private func exportAndSaveToPhotos(_ sourceURL: URL) async {
+        isExportingOverlay = true
+        statusMessage = nil
+        defer { isExportingOverlay = false }
+
         do {
-            try await SplitReelExporter.saveToPhotoLibrary(videoURL: url)
-            savedToPhotosMessage = "Saved to Photos."
+            let finalURL: URL
+            if draft.isTimelapse {
+                let cfg = TimelapseExportConfig(
+                    sourceVideoURL: sourceURL,
+                    pieceTitle: piece.title,
+                    dayNumber: draft.dayNumber,
+                    activeSeconds: draft.activeSeconds,
+                    streakDays: max(1, piece.dayCountSinceStart),
+                    includeWatermark: entitlement.shouldWatermarkExports
+                )
+                finalURL = try await TimelapseOverlayExporter.exportWithHUD(config: cfg)
+                renderedOverlayURL = finalURL
+            } else {
+                finalURL = sourceURL
+            }
+            try await SplitReelExporter.saveToPhotoLibrary(videoURL: finalURL)
+            statusMessage = draft.isTimelapse ? "Timelapse saved to Photos with clock overlay." : "Clip saved to Photos."
             HapticsManager.clapMarked()
         } catch {
-            savedToPhotosMessage = error.localizedDescription
+            statusMessage = error.localizedDescription
         }
+    }
+
+    private func copyStorySticker() {
+        let cfg = StoryStickerConfig(
+            pieceTitle: piece.title,
+            dayNumber: draft.dayNumber,
+            activeSeconds: draft.activeSeconds,
+            streakDays: max(1, piece.dayCountSinceStart),
+            includeWatermark: entitlement.shouldWatermarkExports
+        )
+        let image = StoryStickerRenderer.renderImage(config: cfg)
+        UIPasteboard.general.image = image
+        stickerURL = try? StoryStickerRenderer.writePNG(config: cfg)
+        statusMessage = "Sticker copied — paste directly onto Instagram or TikTok."
+        HapticsManager.clapMarked()
     }
 
     private func metric(_ label: String, value: String) -> some View {

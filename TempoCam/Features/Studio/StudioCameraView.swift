@@ -6,6 +6,7 @@ struct StudioCameraView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @Environment(CloudKitGroupService.self) private var groupService
+    @Environment(ProEntitlementManager.self) private var entitlement
 
     @AppStorage("gateThresholdDB") private var gateThresholdDB: Double = Double(AppConstants.Audio.defaultGateThresholdDB)
     @AppStorage("clapTriggerEnabled") private var clapTriggerEnabled: Bool = true
@@ -186,6 +187,7 @@ struct StudioCameraView: View {
                 pendingSummary = nil
             }
             .environment(groupService)
+            .environment(entitlement)
         }
     }
 
