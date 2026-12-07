@@ -107,7 +107,9 @@ struct RepertoireView: View {
                         Spacer()
 
                         if !entitlement.isPro {
-                            Text("\(pieces.count) of \(AppConstants.StoreKit.freePieceLimit) free")
+                            Text(pieces.count > AppConstants.StoreKit.freePieceLimit
+                                 ? "Free plan"
+                                 : "\(pieces.count) of \(AppConstants.StoreKit.freePieceLimit) free")
                                 .font(TempoType.caption)
                                 .foregroundStyle(TempoTheme.textTertiary)
                                 .textCase(nil)
@@ -194,11 +196,11 @@ private struct PieceRowView: View {
     let onRecordTap: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 11) {
             Image(systemName: piece.instrument.symbolName)
                 .font(.body.weight(.regular))
                 .foregroundStyle(TempoTheme.textSecondary)
-                .frame(width: 24, alignment: .center)
+                .frame(width: 22, alignment: .center)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(piece.title)
@@ -206,39 +208,41 @@ private struct PieceRowView: View {
                     .foregroundStyle(TempoTheme.textPrimary)
                     .lineLimit(1)
 
-                HStack(spacing: 6) {
+                HStack(spacing: 5) {
                     Text("Day \(piece.dayCountSinceStart)")
                     Text("·")
                     Text("\(piece.currentBPM) BPM")
                     if !piece.takes.isEmpty {
                         Text("·")
-                        Text("\(piece.takes.count) \(piece.takes.count == 1 ? "take" : "takes")")
+                        Text("\(piece.takes.count)t")
                     }
                 }
                 .font(TempoType.caption.monospacedDigit())
                 .foregroundStyle(TempoTheme.textSecondary)
                 .lineLimit(1)
             }
+            .layoutPriority(1)
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 6)
 
             Button(action: onRecordTap) {
                 HStack(spacing: 5) {
                     Circle()
                         .fill(TempoTheme.accent)
                         .frame(width: 7, height: 7)
-                    Text("Studio")
+                    Text("Rec")
                         .font(TempoType.caption.weight(.semibold))
                         .foregroundStyle(TempoTheme.textPrimary)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 7)
                 .background(
                     Capsule(style: .continuous)
                         .fill(TempoTheme.surfaceElevated)
                 )
             }
             .buttonStyle(.plain)
+            .fixedSize()
             .accessibilityLabel("Open camera for \(piece.title)")
         }
         .padding(.vertical, 4)
