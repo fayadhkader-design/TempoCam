@@ -11,6 +11,7 @@ struct PieceDetailView: View {
     @State private var showingReelBuilder = false
     @State private var showTempoDial = false
     @State private var playingTake: PracticeTake?
+    @State private var playingTimelapseSession: PracticeSession?
 
     private var sortedTakes: [PracticeTake] {
         piece.sortedTakes
@@ -157,21 +158,35 @@ struct PieceDetailView: View {
                     .textCase(nil)
             }
 
-            // Quiet session log
+            // Quiet session log (tap sessions with timelapses to replay/save)
             if !sortedSessions.isEmpty {
                 Section {
                     ForEach(sortedSessions.prefix(6)) { session in
-                        HStack {
-                            Text(session.startedAt.formatted(.dateTime.month(.abbreviated).day()))
-                                .font(TempoType.rowTitle)
-                                .foregroundStyle(TempoTheme.textPrimary)
+                        let hasTimelapse = session.timelapseURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+                        Button {
+                            if hasTimelapse {
+                                playingTimelapseSession = session
+                            }
+                        } label: {
+                            HStack {
+                                Text(session.startedAt.formatted(.dateTime.month(.abbreviated).day()))
+                                    .font(TempoType.rowTitle)
+                                    .foregroundStyle(TempoTheme.textPrimary)
 
-                            Spacer()
+                                Spacer()
 
-                            Text(PracticeStatsCalculator.formatClock(session.activeSeconds))
-                                .font(TempoType.metricCompact)
-                                .foregroundStyle(TempoTheme.textSecondary)
+                                if hasTimelapse {
+                                    Image(systemName: "play.circle")
+                                        .font(.subheadline)
+                                        .foregroundStyle(TempoTheme.accent)
+                                }
+
+                                Text(PracticeStatsCalculator.formatClock(session.activeSeconds))
+                                    .font(TempoType.metricCompact)
+                                    .foregroundStyle(TempoTheme.textSecondary)
+                            }
                         }
+                        .buttonStyle(.plain)
                         .listRowBackground(TempoTheme.surface)
                     }
                 } header: {
@@ -210,6 +225,11 @@ struct PieceDetailView: View {
         }
         .sheet(item: $playingTake) { take in
             TakePlayerSheet(take: take, pieceTitle: piece.title)
+        }
+        .sheet(item: $playingTimelapseSession) { session in
+            if let url = session.timelapseURL {
+                SessionVideoPlayerSheet(url: url, title: "\(piece.title) · Timelapse")
+            }
         }
     }
 
