@@ -119,7 +119,7 @@ struct ReelStudioView: View {
                             layout: layoutStyle,
                             showWatermark: entitlement.shouldWatermarkExports
                         )
-                        .frame(maxWidth: 224)
+                        .frame(width: 224, height: 398)
                         .shadow(color: Color.black.opacity(0.14), radius: 16, x: 0, y: 8)
 
                         // Take slot selectors
@@ -418,25 +418,24 @@ private struct ReelFramePreview: View {
     }
 
     private func slotPane(take: PracticeTake?, tint: Color, fallbackDay: Int, fallbackBPM: Int) -> some View {
-        ZStack {
-            tint
-            if let image = GhostFrameStore.loadImage(at: take?.thumbnailURL) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                VStack(spacing: 6) {
-                    Image(systemName: piece.instrument.symbolName)
-                        .font(.title3.weight(.light))
-                        .foregroundStyle(TempoTheme.viewfinderInk.opacity(0.28))
-                    Text("Day \(take?.dayNumber ?? fallbackDay)")
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(TempoTheme.viewfinderMuted.opacity(0.7))
+        tint
+            .overlay {
+                if let image = GhostFrameStore.loadImage(at: take?.thumbnailURL) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    VStack(spacing: 6) {
+                        Image(systemName: piece.instrument.symbolName)
+                            .font(.title3.weight(.light))
+                            .foregroundStyle(TempoTheme.viewfinderInk.opacity(0.28))
+                        Text("Day \(take?.dayNumber ?? fallbackDay)")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(TempoTheme.viewfinderMuted.opacity(0.7))
+                    }
                 }
             }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipped()
+            .clipped()
     }
 
     private func dayBadge(day: Int, bpm: Int) -> some View {
