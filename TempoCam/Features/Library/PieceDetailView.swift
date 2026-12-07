@@ -4,6 +4,8 @@ import SwiftUI
 
 struct PieceDetailView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(ProEntitlementManager.self) private var entitlement
+    @Environment(CloudKitGroupService.self) private var groupService
     @Bindable var piece: PracticePiece
 
     @State private var showingCamera = false
@@ -209,6 +211,8 @@ struct PieceDetailView: View {
         }
         .fullScreenCover(isPresented: $showingCamera) {
             StudioCameraView(piece: piece)
+                .environment(entitlement)
+                .environment(groupService)
         }
         .sheet(isPresented: $showingEditor) {
             PieceEditorSheet(existingPiece: piece)

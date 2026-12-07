@@ -41,7 +41,7 @@ private struct RootContainerView: View {
     let entitlement: ProEntitlementManager
     let groupService: CloudKitGroupService
 
-    @State private var demoCameraPiece: PracticePiece?
+    @State private var quickLaunchCameraPiece: PracticePiece?
     @State private var demoDetailPiece: PracticePiece?
     @State private var demoGroup: PracticeGroupDTO?
     @State private var selectedTab: TempoTab
@@ -83,8 +83,12 @@ private struct RootContainerView: View {
         .task {
             await handleLaunchArguments()
         }
-        .fullScreenCover(item: $demoCameraPiece) { piece in
+        .onOpenURL { url in
+            handleDeepLink(url)
+        }
+        .fullScreenCover(item: $quickLaunchCameraPiece) { piece in
             StudioCameraView(piece: piece)
+                .environment(entitlement)
                 .environment(groupService)
         }
         .sheet(item: $demoDetailPiece) { piece in
@@ -103,6 +107,31 @@ private struct RootContainerView: View {
         .sheet(isPresented: $showingDemoPaywall) {
             TempoCamProSheet()
                 .environment(entitlement)
+        }
+    }
+
+    private func handleDeepLink(_ url: URL) {
+        guard url.scheme?.lowercased() == "tempocam" else { return }
+        let host = url.host?.lowercased() ?? ""
+        if host == "practice" || host == "camera" {
+            let descriptor = FetchDescriptor<PracticePiece>(
+                predicate: #Predicate { !$0.isArchived },
+                sortBy: [SortDescriptor(\PracticePiece.createdAt, order: .reverse)]
+            )
+            let pieces = (try? modelContext.fetch(descriptor)) ?? []
+            selectedTab = .studio
+            if let target = pieces.max(by: { lhs, rhs in
+                let lhsDate = lhs.sortedSessions.first?.startedAt ?? lhs.createdAt
+                let rhsDate = rhs.sortedSessions.first?.startedAt ?? rhs.createdAt
+                return lhsDate < rhsDate
+            }) {
+                hasCompletedOnboarding = true
+                quickLaunchCameraPiece = target
+            }
+        } else if host == "groups" {
+            selectedTab = .groups
+        } else if host == "reels" {
+            selectedTab = .reels
         }
     }
 
@@ -128,7 +157,7 @@ private struct RootContainerView: View {
         if launchArgs.contains("-openCamera") {
             let pieces = (try? modelContext.fetch(FetchDescriptor<PracticePiece>())) ?? []
             if let vocal = pieces.first(where: { $0.instrument == .vocals }) ?? pieces.first {
-                demoCameraPiece = vocal
+                quickLaunchCameraPiece = vocal
             }
         }
     }

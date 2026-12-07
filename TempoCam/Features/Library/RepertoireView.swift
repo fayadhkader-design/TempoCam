@@ -4,6 +4,7 @@ import SwiftUI
 struct RepertoireView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(ProEntitlementManager.self) private var entitlement
+    @Environment(CloudKitGroupService.self) private var groupService
 
     @Query(
         filter: #Predicate<PracticePiece> { !$0.isArchived },
@@ -43,6 +44,11 @@ struct RepertoireView: View {
 
     private var heatmapCells: [HeatmapDayCell] {
         PracticeStatsCalculator.buildHeatmap(sessions: metricInputs, days: 84)
+    }
+
+    private var widgetSyncSignature: String {
+        let totalSecs = Int(allSessions.reduce(0) { $0 + $1.activeSeconds })
+        return "\(pieces.count)-\(allSessions.count)-\(totalSecs)-\(focusedPiece?.id.uuidString ?? "none")-\(focusedPiece?.title ?? "")"
     }
 
     var body: some View {
@@ -238,8 +244,28 @@ struct RepertoireView: View {
             }
             .fullScreenCover(item: $activeCameraPiece) { piece in
                 StudioCameraView(piece: piece)
+                    .environment(entitlement)
+                    .environment(groupService)
+            }
+            .task(id: widgetSyncSignature) {
+                syncWidgetSnapshot()
             }
         }
+    }
+
+    private func syncWidgetSnapshot() {
+        let currentSummary = summary
+        let levels = heatmapCells.map(\.intensityLevel)
+        let snapshot = TempoWidgetSnapshot(
+            currentStreakDays: currentSummary.currentStreakDays,
+            totalActiveMinutes: Int(currentSummary.totalActiveMinutes.rounded()),
+            activeMinutesToday: Int(currentSummary.activeMinutesToday.rounded()),
+            activePieceTitle: focusedPiece?.title ?? "Ready to practice",
+            activePieceDay: focusedPiece?.dayCountSinceStart ?? 1,
+            heatmapLevels: levels,
+            updatedAt: .now
+        )
+        WidgetSnapshotStore.save(snapshot)
     }
 
     private func compactStat(value: String, label: String) -> some View {
