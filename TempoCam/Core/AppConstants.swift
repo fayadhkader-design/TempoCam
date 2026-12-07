@@ -4,6 +4,8 @@ enum AppConstants {
     static let appName = "TempoCam"
     static let bundleIdentifier = Bundle.main.bundleIdentifier ?? "com.fayadhkader.tempocam"
     static let cloudKitContainerID = "iCloud.com.fayadhkader.tempocam"
+    static let appGroupID = TempoWidgetConstants.appGroupID
+    static let practiceDeepLinkURL = TempoWidgetConstants.practiceDeepLinkURL
 
     enum StoreKit {
         static let annualProductID = "tempocam_pro_annual"
