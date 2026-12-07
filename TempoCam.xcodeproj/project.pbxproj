@@ -16,6 +16,8 @@
 		0066603D93887BE05771DB01 /* HapticsManager.swift */ = {isa = PBXBuildFile; fileRef = 4227BDFB30F043E16D30FCDC /* HapticsManager.swift */; };
 		A50F72C249AACDC09B157A4C /* TempoTheme.swift */ = {isa = PBXBuildFile; fileRef = 2F518F2AE11471D4E83500C2 /* TempoTheme.swift */; };
 		8001C99E7877FB14E6665819 /* TempoType.swift */ = {isa = PBXBuildFile; fileRef = 6D67FA30118292DED2E3E9A4 /* TempoType.swift */; };
+		D7C4B4AA1CC4C943AE983C8D /* GroupDetailView.swift */ = {isa = PBXBuildFile; fileRef = E941A532926D657DEDF96768 /* GroupDetailView.swift */; };
+		7A81AA02EA9A82EB3E5A0C18 /* GroupsView.swift */ = {isa = PBXBuildFile; fileRef = 65206A84C394F3FA94B0CDA4 /* GroupsView.swift */; };
 		570B28B460875BF9B75AB318 /* PieceDetailView.swift */ = {isa = PBXBuildFile; fileRef = 6710C6718DEA96D00F9502A9 /* PieceDetailView.swift */; };
 		258601FDFF5C86B3FDAD16B2 /* PieceEditorSheet.swift */ = {isa = PBXBuildFile; fileRef = B4D633929F2D83A1AE86B864 /* PieceEditorSheet.swift */; };
 		10082E684F9F4691C5E4764D /* RepertoireView.swift */ = {isa = PBXBuildFile; fileRef = 424E57DF74E6C84CC8AA92DF /* RepertoireView.swift */; };
@@ -26,6 +28,7 @@
 		6630F2C6CC28F841525517E9 /* CameraPreviewView.swift */ = {isa = PBXBuildFile; fileRef = BFB3E026C2B542B4F3C40132 /* CameraPreviewView.swift */; };
 		B0106BCDABD6F2EF424CF84D /* SessionSummarySheet.swift */ = {isa = PBXBuildFile; fileRef = E2FADDC94651279324023FAA /* SessionSummarySheet.swift */; };
 		7C8A89DECC93F16C7CAAF695 /* StudioCameraView.swift */ = {isa = PBXBuildFile; fileRef = D980B101C214DBB9695AF97F /* StudioCameraView.swift */; };
+		72311378A3586B2713EBA697 /* GroupModels.swift */ = {isa = PBXBuildFile; fileRef = F2B9A4C6B2A9DE6F60856B59 /* GroupModels.swift */; };
 		3EAE99E8854E19098DD17F1C /* PracticeModels.swift */ = {isa = PBXBuildFile; fileRef = B86797E753F09E49743B8BE5 /* PracticeModels.swift */; };
 		6A826F9D76B2E75F623B838B /* PracticeStatsCalculator.swift */ = {isa = PBXBuildFile; fileRef = 17FE47AC0FD16684C080A457 /* PracticeStatsCalculator.swift */; };
 		20C3FFE6894F8A969BDE8BCF /* ActivePlayingGate.swift */ = {isa = PBXBuildFile; fileRef = CCB5C589D5DB5CF153514C5D /* ActivePlayingGate.swift */; };
@@ -34,11 +37,13 @@
 		54D29131DF3FDDC6576AA27E /* GhostFrameStore.swift */ = {isa = PBXBuildFile; fileRef = 8B06F0025F2ABD899F7FE407 /* GhostFrameStore.swift */; };
 		4806C6AD611ED8C5282C8515 /* StudioCameraEngine.swift */ = {isa = PBXBuildFile; fileRef = 5D375225E42C516A389BD2E5 /* StudioCameraEngine.swift */; };
 		DA3ED95EE68A12532C4785CC /* SplitReelExporter.swift */ = {isa = PBXBuildFile; fileRef = 5C50806AB5C6B0F5D7B40DD7 /* SplitReelExporter.swift */; };
+		35DD82C6567DD267EF3D19C9 /* CloudKitGroupService.swift */ = {isa = PBXBuildFile; fileRef = 6080D3204F40B261306EEC17 /* CloudKitGroupService.swift */; };
 		5E4C2A6611FBD908A82A13A4 /* SampleStudioSeeder.swift */ = {isa = PBXBuildFile; fileRef = 1D9285AA59D09973EDD59FC8 /* SampleStudioSeeder.swift */; };
 		C7761C125FF303835119D171 /* ProEntitlementManager.swift */ = {isa = PBXBuildFile; fileRef = A27674030AD7F5CEAF46FC2F /* ProEntitlementManager.swift */; };
 		A99D0670FFD4627FC5CE089F /* Assets.xcassets */ = {isa = PBXBuildFile; fileRef = 826636EABF37C2E4C52F2F5E /* Assets.xcassets */; };
 		4ADAF98EB7169345C0D8214A /* PrivacyInfo.xcprivacy */ = {isa = PBXBuildFile; fileRef = 93C41CCC59FEEB89D0868D07 /* PrivacyInfo.xcprivacy */; };
 		00F093A76AEFEA34E7ED69DE /* ActivePlayingGateTests.swift */ = {isa = PBXBuildFile; fileRef = 59B3DFFD1884FA37050E1DCE /* ActivePlayingGateTests.swift */; };
+		3DC4D213A743AE1BB970E9B8 /* CloudKitGroupModelsTests.swift */ = {isa = PBXBuildFile; fileRef = 416784EA06FFAA27F4DC9335 /* CloudKitGroupModelsTests.swift */; };
 		2413E2ECF262ECA52DBAFA2A /* PitchDetectorTests.swift */ = {isa = PBXBuildFile; fileRef = 9D467559E4D15BD824BCE128 /* PitchDetectorTests.swift */; };
 		5B6BBDAF990508EE00EAE987 /* PracticeStatsCalculatorTests.swift */ = {isa = PBXBuildFile; fileRef = 30B10FB29C3FE7248E186DBB /* PracticeStatsCalculatorTests.swift */; };
 		B08F80473E5ED705F03B0203 /* ProEntitlementTests.swift */ = {isa = PBXBuildFile; fileRef = 86DE935CB1386162EE376CA7 /* ProEntitlementTests.swift */; };
@@ -70,6 +75,8 @@
 		4227BDFB30F043E16D30FCDC /* HapticsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "HapticsManager.swift"; path = "TempoCam/Core/DesignSystem/HapticsManager.swift"; sourceTree = SOURCE_ROOT; };
 		2F518F2AE11471D4E83500C2 /* TempoTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TempoTheme.swift"; path = "TempoCam/Core/DesignSystem/TempoTheme.swift"; sourceTree = SOURCE_ROOT; };
 		6D67FA30118292DED2E3E9A4 /* TempoType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TempoType.swift"; path = "TempoCam/Core/DesignSystem/TempoType.swift"; sourceTree = SOURCE_ROOT; };
+		E941A532926D657DEDF96768 /* GroupDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GroupDetailView.swift"; path = "TempoCam/Features/Groups/GroupDetailView.swift"; sourceTree = SOURCE_ROOT; };
+		65206A84C394F3FA94B0CDA4 /* GroupsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GroupsView.swift"; path = "TempoCam/Features/Groups/GroupsView.swift"; sourceTree = SOURCE_ROOT; };
 		6710C6718DEA96D00F9502A9 /* PieceDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PieceDetailView.swift"; path = "TempoCam/Features/Library/PieceDetailView.swift"; sourceTree = SOURCE_ROOT; };
 		B4D633929F2D83A1AE86B864 /* PieceEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PieceEditorSheet.swift"; path = "TempoCam/Features/Library/PieceEditorSheet.swift"; sourceTree = SOURCE_ROOT; };
 		424E57DF74E6C84CC8AA92DF /* RepertoireView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RepertoireView.swift"; path = "TempoCam/Features/Library/RepertoireView.swift"; sourceTree = SOURCE_ROOT; };
@@ -80,6 +87,7 @@
 		BFB3E026C2B542B4F3C40132 /* CameraPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CameraPreviewView.swift"; path = "TempoCam/Features/Studio/CameraPreviewView.swift"; sourceTree = SOURCE_ROOT; };
 		E2FADDC94651279324023FAA /* SessionSummarySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SessionSummarySheet.swift"; path = "TempoCam/Features/Studio/SessionSummarySheet.swift"; sourceTree = SOURCE_ROOT; };
 		D980B101C214DBB9695AF97F /* StudioCameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "StudioCameraView.swift"; path = "TempoCam/Features/Studio/StudioCameraView.swift"; sourceTree = SOURCE_ROOT; };
+		F2B9A4C6B2A9DE6F60856B59 /* GroupModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GroupModels.swift"; path = "TempoCam/Models/GroupModels.swift"; sourceTree = SOURCE_ROOT; };
 		B86797E753F09E49743B8BE5 /* PracticeModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PracticeModels.swift"; path = "TempoCam/Models/PracticeModels.swift"; sourceTree = SOURCE_ROOT; };
 		17FE47AC0FD16684C080A457 /* PracticeStatsCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PracticeStatsCalculator.swift"; path = "TempoCam/Models/PracticeStatsCalculator.swift"; sourceTree = SOURCE_ROOT; };
 		826636EABF37C2E4C52F2F5E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = "Assets.xcassets"; path = "TempoCam/Resources/Assets.xcassets"; sourceTree = SOURCE_ROOT; };
@@ -93,9 +101,11 @@
 		8B06F0025F2ABD899F7FE407 /* GhostFrameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GhostFrameStore.swift"; path = "TempoCam/Services/Camera/GhostFrameStore.swift"; sourceTree = SOURCE_ROOT; };
 		5D375225E42C516A389BD2E5 /* StudioCameraEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "StudioCameraEngine.swift"; path = "TempoCam/Services/Camera/StudioCameraEngine.swift"; sourceTree = SOURCE_ROOT; };
 		5C50806AB5C6B0F5D7B40DD7 /* SplitReelExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SplitReelExporter.swift"; path = "TempoCam/Services/Export/SplitReelExporter.swift"; sourceTree = SOURCE_ROOT; };
+		6080D3204F40B261306EEC17 /* CloudKitGroupService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CloudKitGroupService.swift"; path = "TempoCam/Services/Groups/CloudKitGroupService.swift"; sourceTree = SOURCE_ROOT; };
 		1D9285AA59D09973EDD59FC8 /* SampleStudioSeeder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SampleStudioSeeder.swift"; path = "TempoCam/Services/SampleStudioSeeder.swift"; sourceTree = SOURCE_ROOT; };
 		A27674030AD7F5CEAF46FC2F /* ProEntitlementManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ProEntitlementManager.swift"; path = "TempoCam/Services/StoreKit/ProEntitlementManager.swift"; sourceTree = SOURCE_ROOT; };
 		59B3DFFD1884FA37050E1DCE /* ActivePlayingGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ActivePlayingGateTests.swift"; path = "TempoCamTests/ActivePlayingGateTests.swift"; sourceTree = SOURCE_ROOT; };
+		416784EA06FFAA27F4DC9335 /* CloudKitGroupModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CloudKitGroupModelsTests.swift"; path = "TempoCamTests/CloudKitGroupModelsTests.swift"; sourceTree = SOURCE_ROOT; };
 		9D467559E4D15BD824BCE128 /* PitchDetectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PitchDetectorTests.swift"; path = "TempoCamTests/PitchDetectorTests.swift"; sourceTree = SOURCE_ROOT; };
 		30B10FB29C3FE7248E186DBB /* PracticeStatsCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PracticeStatsCalculatorTests.swift"; path = "TempoCamTests/PracticeStatsCalculatorTests.swift"; sourceTree = SOURCE_ROOT; };
 		86DE935CB1386162EE376CA7 /* ProEntitlementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ProEntitlementTests.swift"; path = "TempoCamTests/ProEntitlementTests.swift"; sourceTree = SOURCE_ROOT; };
@@ -199,6 +209,7 @@
 		C39E5E2099162941F72B136D /* Features */ = {
 			isa = PBXGroup;
 			children = (
+				7BF50437CE76D805EA2AA4A8 /* Groups */,
 				5A8B747D3C01BBACBDFFF381 /* Library */,
 				67322BAF7F038843689B5B4C /* Onboarding */,
 				20F0C00DCEB07F0E94404E02 /* Paywall */,
@@ -207,6 +218,15 @@
 				8ED7E984AEA3EAD3E9CDC7E8 /* Studio */,
 			);
 			name = Features;
+			sourceTree = "<group>";
+		};
+		7BF50437CE76D805EA2AA4A8 /* Groups */ = {
+			isa = PBXGroup;
+			children = (
+				E941A532926D657DEDF96768 /* GroupDetailView.swift */,
+				65206A84C394F3FA94B0CDA4 /* GroupsView.swift */,
+			);
+			name = Groups;
 			sourceTree = "<group>";
 		};
 		5A8B747D3C01BBACBDFFF381 /* Library */ = {
@@ -264,6 +284,7 @@
 		E3AFFCE243C28E79B96367A2 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				F2B9A4C6B2A9DE6F60856B59 /* GroupModels.swift */,
 				B86797E753F09E49743B8BE5 /* PracticeModels.swift */,
 				17FE47AC0FD16684C080A457 /* PracticeStatsCalculator.swift */,
 			);
@@ -288,6 +309,7 @@
 				A33C955561C80B117C6940E4 /* Audio */,
 				353A07E0EB3A8A7B11DED5C4 /* Camera */,
 				0166EC89D8E761B25B10974B /* Export */,
+				82EFCDDCF2732F05E6B1083A /* Groups */,
 				5D73A9398CA20454887CF4F2 /* StoreKit */,
 				1D9285AA59D09973EDD59FC8 /* SampleStudioSeeder.swift */,
 			);
@@ -321,6 +343,14 @@
 			name = Export;
 			sourceTree = "<group>";
 		};
+		82EFCDDCF2732F05E6B1083A /* Groups */ = {
+			isa = PBXGroup;
+			children = (
+				6080D3204F40B261306EEC17 /* CloudKitGroupService.swift */,
+			);
+			name = Groups;
+			sourceTree = "<group>";
+		};
 		5D73A9398CA20454887CF4F2 /* StoreKit */ = {
 			isa = PBXGroup;
 			children = (
@@ -333,6 +363,7 @@
 			isa = PBXGroup;
 			children = (
 				59B3DFFD1884FA37050E1DCE /* ActivePlayingGateTests.swift */,
+				416784EA06FFAA27F4DC9335 /* CloudKitGroupModelsTests.swift */,
 				9D467559E4D15BD824BCE128 /* PitchDetectorTests.swift */,
 				30B10FB29C3FE7248E186DBB /* PracticeStatsCalculatorTests.swift */,
 				86DE935CB1386162EE376CA7 /* ProEntitlementTests.swift */,
@@ -455,6 +486,8 @@
 				0066603D93887BE05771DB01,
 				A50F72C249AACDC09B157A4C,
 				8001C99E7877FB14E6665819,
+				D7C4B4AA1CC4C943AE983C8D,
+				7A81AA02EA9A82EB3E5A0C18,
 				570B28B460875BF9B75AB318,
 				258601FDFF5C86B3FDAD16B2,
 				10082E684F9F4691C5E4764D,
@@ -465,6 +498,7 @@
 				6630F2C6CC28F841525517E9,
 				B0106BCDABD6F2EF424CF84D,
 				7C8A89DECC93F16C7CAAF695,
+				72311378A3586B2713EBA697,
 				3EAE99E8854E19098DD17F1C,
 				6A826F9D76B2E75F623B838B,
 				20C3FFE6894F8A969BDE8BCF,
@@ -473,6 +507,7 @@
 				54D29131DF3FDDC6576AA27E,
 				4806C6AD611ED8C5282C8515,
 				DA3ED95EE68A12532C4785CC,
+				35DD82C6567DD267EF3D19C9,
 				5E4C2A6611FBD908A82A13A4,
 				C7761C125FF303835119D171,
 			);
@@ -483,6 +518,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				00F093A76AEFEA34E7ED69DE,
+				3DC4D213A743AE1BB970E9B8,
 				2413E2ECF262ECA52DBAFA2A,
 				5B6BBDAF990508EE00EAE987,
 				B08F80473E5ED705F03B0203,
