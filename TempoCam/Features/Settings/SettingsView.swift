@@ -1,17 +1,45 @@
 import SwiftData
 import SwiftUI
 
+private enum RoomSensitivityPreset: String, CaseIterable, Identifiable {
+    case quiet = "Quiet"
+    case normal = "Normal"
+    case loud = "Loud"
+
+    var id: String { rawValue }
+
+    var thresholdDB: Double {
+        switch self {
+        case .quiet: return -46
+        case .normal: return -38
+        case .loud: return -30
+        }
+    }
+
+    static func closest(to db: Double) -> RoomSensitivityPreset {
+        if db <= -42 { return .quiet }
+        if db >= -34 { return .loud }
+        return .normal
+    }
+}
+
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(ProEntitlementManager.self) private var entitlement
 
     @AppStorage("gateThresholdDB") private var gateThresholdDB: Double = Double(AppConstants.Audio.defaultGateThresholdDB)
     @AppStorage("clapTriggerEnabled") private var clapTriggerEnabled: Bool = true
-    @AppStorage("defaultGhostOpacity") private var defaultGhostOpacity: Double = AppConstants.Capture.defaultGhostOpacity
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding: Bool = false
 
     @State private var showingProSheet = false
     @State private var sampleSeedMessage: String?
+
+    private var roomPresetBinding: Binding<RoomSensitivityPreset> {
+        Binding(
+            get: { RoomSensitivityPreset.closest(to: gateThresholdDB) },
+            set: { gateThresholdDB = $0.thresholdDB }
+        )
+    }
 
     var body: some View {
         NavigationStack {
@@ -36,10 +64,10 @@ struct SettingsView: View {
                         } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("Upgrade to TempoCam Pro")
+                                    Text("TempoCam Pro")
                                         .font(TempoType.rowTitle)
                                         .foregroundStyle(TempoTheme.textPrimary)
-                                    Text("Unlimited pieces and watermark-free 9:16 reels")
+                                    Text("Unlimited songs and watermark-free reels")
                                         .font(TempoType.caption)
                                         .foregroundStyle(TempoTheme.textSecondary)
                                 }
@@ -57,63 +85,40 @@ struct SettingsView: View {
                     }
                     .foregroundStyle(TempoTheme.textPrimary)
                     .listRowBackground(TempoTheme.surface)
-                } header: {
-                    Text("Membership")
                 }
 
-                // Studio Audio & Camera Calibration
+                // Simple plain-English Camera & Sound defaults
                 Section {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text("Active playing gate")
-                            Spacer()
-                            Text("\(Int(gateThresholdDB.rounded())) dB")
-                                .font(TempoType.metricCompact)
-                                .foregroundStyle(TempoTheme.textSecondary)
-                        }
-                        Slider(value: $gateThresholdDB, in: -52 ... -22, step: 1)
-                            .tint(TempoTheme.accent)
-                    }
-                    .padding(.vertical, 4)
-                    .listRowBackground(TempoTheme.surface)
-
-                    Toggle("Double-clap take trigger", isOn: $clapTriggerEnabled)
+                    Toggle("Double-clap to record clip", isOn: $clapTriggerEnabled)
                         .tint(TempoTheme.accent)
                         .listRowBackground(TempoTheme.surface)
 
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text("Default Ghost opacity")
-                            Spacer()
-                            Text("\(Int((defaultGhostOpacity * 100).rounded()))%")
-                                .font(TempoType.metricCompact)
-                                .foregroundStyle(TempoTheme.textSecondary)
+                    HStack {
+                        Text("Room sound")
+                        Spacer()
+                        Picker("Room sound", selection: roomPresetBinding) {
+                            ForEach(RoomSensitivityPreset.allCases) { preset in
+                                Text(preset.rawValue).tag(preset)
+                            }
                         }
-                        Slider(value: $defaultGhostOpacity, in: 0.12 ... 0.60, step: 0.02)
-                            .tint(TempoTheme.accent)
+                        .pickerStyle(.segmented)
+                        .frame(width: 196)
                     }
-                    .padding(.vertical, 4)
                     .listRowBackground(TempoTheme.surface)
                 } header: {
-                    Text("Studio Calibration")
+                    Text("Camera")
                 } footer: {
-                    Text("Singing Mode mixes cleanly with Spotify, Apple Music, and Files so your backing track keeps playing while filming.")
+                    Text("Your timer pauses when you stop playing. Music from Spotify or Apple Music stays playing while you film.")
                 }
 
-                // Tools & Privacy
+                // Tools & About
                 Section {
-                    Button("Load Sample Practice History") {
+                    Button("Load Sample Songs") {
                         Task {
                             await SampleStudioSeeder.seedIfNeeded(into: modelContext, force: true)
-                            sampleSeedMessage = "Sample pieces and 6 weeks of sessions added."
+                            sampleSeedMessage = "Sample songs added."
                             HapticsManager.clapMarked()
                         }
-                    }
-                    .foregroundStyle(TempoTheme.textPrimary)
-                    .listRowBackground(TempoTheme.surface)
-
-                    Button("Replay Intro") {
-                        hasCompletedOnboarding = false
                     }
                     .foregroundStyle(TempoTheme.textPrimary)
                     .listRowBackground(TempoTheme.surface)
@@ -124,22 +129,15 @@ struct SettingsView: View {
                             .foregroundStyle(TempoTheme.inTune)
                             .listRowBackground(TempoTheme.surface)
                     }
-                } header: {
-                    Text("Studio Tools")
-                } footer: {
-                    Text("All recordings, Ghost frames, and audio analysis stay on your iPhone. Zero accounts or cloud uploads.")
-                }
 
-                // About
-                Section {
                     Link(destination: URL(string: "mailto:\(AppConstants.Links.supportEmail)")!) {
                         HStack {
                             Text("Contact Support")
                                 .foregroundStyle(TempoTheme.textPrimary)
                             Spacer()
-                            Text(AppConstants.Links.supportEmail)
-                                .font(TempoType.caption)
-                                .foregroundStyle(TempoTheme.textSecondary)
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(TempoTheme.textTertiary)
                         }
                     }
                     .listRowBackground(TempoTheme.surface)
@@ -152,8 +150,8 @@ struct SettingsView: View {
                             .foregroundStyle(TempoTheme.textSecondary)
                     }
                     .listRowBackground(TempoTheme.surface)
-                } header: {
-                    Text("About")
+                } footer: {
+                    Text("All clips stay privately on your iPhone.")
                 }
             }
             .listStyle(.insetGrouped)
