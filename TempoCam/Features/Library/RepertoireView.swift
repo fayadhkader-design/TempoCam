@@ -15,10 +15,17 @@ struct RepertoireView: View {
     @Query(sort: \PracticeSession.startedAt, order: .reverse)
     private var allSessions: [PracticeSession]
 
+    @State private var selectedPieceID: UUID?
     @State private var showingNewPiece = false
     @State private var showingProSheet = false
     @State private var activeCameraPiece: PracticePiece?
-    @State private var selectedPieceForDetail: PracticePiece?
+
+    private var focusedPiece: PracticePiece? {
+        if let id = selectedPieceID, let match = pieces.first(where: { $0.id == id }) {
+            return match
+        }
+        return pieces.first
+    }
 
     private var metricInputs: [SessionMetricInput] {
         allSessions.map {
@@ -41,51 +48,149 @@ struct RepertoireView: View {
     var body: some View {
         NavigationStack {
             List {
-                // Quiet editorial practice consistency band (Latent-inspired)
+                // Hero 1-Tap Studio Card (Latent-simple: pick song -> Start Practice)
                 Section {
                     VStack(alignment: .leading, spacing: TempoTheme.Spacing.md) {
-                        HStack(alignment: .firstTextBaseline, spacing: TempoTheme.Spacing.lg) {
-                            statColumn(
+                        if let piece = focusedPiece {
+                            HStack(spacing: 10) {
+                                Image(systemName: piece.instrument.symbolName)
+                                    .font(.body)
+                                    .foregroundStyle(TempoTheme.textSecondary)
+
+                                if pieces.count > 1 {
+                                    Menu {
+                                        ForEach(pieces) { item in
+                                            Button {
+                                                selectedPieceID = item.id
+                                                HapticsManager.tick()
+                                            } label: {
+                                                if item.id == piece.id {
+                                                    Label(item.title, systemImage: "checkmark")
+                                                } else {
+                                                    Text(item.title)
+                                                }
+                                            }
+                                        }
+                                    } label: {
+                                        HStack(spacing: 5) {
+                                            Text(piece.title)
+                                                .font(TempoType.sectionTitle)
+                                                .foregroundStyle(TempoTheme.textPrimary)
+                                                .lineLimit(1)
+                                            Image(systemName: "chevron.up.chevron.down")
+                                                .font(.caption.weight(.semibold))
+                                                .foregroundStyle(TempoTheme.textTertiary)
+                                        }
+                                    }
+                                } else {
+                                    Text(piece.title)
+                                        .font(TempoType.sectionTitle)
+                                        .foregroundStyle(TempoTheme.textPrimary)
+                                        .lineLimit(1)
+                                }
+
+                                Spacer()
+
+                                Text("Day \(piece.dayCountSinceStart)")
+                                    .font(TempoType.caption.monospacedDigit())
+                                    .foregroundStyle(TempoTheme.textTertiary)
+                            }
+
+                            Button {
+                                HapticsManager.tap()
+                                activeCameraPiece = piece
+                            } label: {
+                                HStack(spacing: 8) {
+                                    Circle()
+                                        .fill(Color.white)
+                                        .frame(width: 9, height: 9)
+                                    Text("Start Practice")
+                                        .font(TempoType.rowTitle.weight(.semibold))
+                                }
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 52)
+                                .background(
+                                    RoundedRectangle(cornerRadius: TempoTheme.Radius.md, style: .continuous)
+                                        .fill(TempoTheme.accent)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text("Ready to practice")
+                                    .font(TempoType.sectionTitle)
+                                    .foregroundStyle(TempoTheme.textPrimary)
+                                Text("Add your first song or vocal piece to open the camera.")
+                                    .font(TempoType.secondary)
+                                    .foregroundStyle(TempoTheme.textSecondary)
+                                Button {
+                                    HapticsManager.tap()
+                                    showingNewPiece = true
+                                } label: {
+                                    Text("Add First Song")
+                                        .font(TempoType.rowTitle.weight(.semibold))
+                                        .foregroundStyle(.white)
+                                        .frame(maxWidth: .infinity)
+                                        .frame(height: 50)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: TempoTheme.Radius.md, style: .continuous)
+                                                .fill(TempoTheme.accent)
+                                        )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+
+                        Divider()
+
+                        // Quiet Latent-style streak & heatmap
+                        HStack(spacing: TempoTheme.Spacing.lg) {
+                            compactStat(
                                 value: "\(summary.currentStreakDays)",
-                                unit: summary.currentStreakDays == 1 ? "day" : "days",
-                                label: "Streak"
+                                label: summary.currentStreakDays == 1 ? "day streak" : "day streak"
                             )
-
-                            statColumn(
+                            compactStat(
                                 value: PracticeStatsCalculator.formatDurationShort(summary.totalActiveMinutes * 60),
-                                unit: nil,
-                                label: "Active"
+                                label: "practiced"
                             )
-
-                            statColumn(
-                                value: "\(Int((summary.averageActiveRatio * 100).rounded()))%",
-                                unit: nil,
-                                label: "Playing"
-                            )
-
-                            Spacer(minLength: 0)
+                            Spacer()
                         }
 
                         PracticeHeatmapGrid(cells: heatmapCells, weeks: 12)
                     }
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 6)
                     .listRowBackground(TempoTheme.surface)
                 }
 
-                // Active repertoire
-                Section {
-                    if pieces.isEmpty {
-                        emptyRepertoireRow
-                            .listRowBackground(TempoTheme.surface)
-                    } else {
+                // Clean Song List (no competing per-row record pills)
+                if !pieces.isEmpty {
+                    Section {
                         ForEach(pieces) { piece in
                             NavigationLink {
                                 PieceDetailView(piece: piece)
                             } label: {
-                                PieceRowView(piece: piece) {
-                                    HapticsManager.tap()
-                                    activeCameraPiece = piece
+                                HStack(spacing: 12) {
+                                    Image(systemName: piece.instrument.symbolName)
+                                        .font(.body)
+                                        .foregroundStyle(TempoTheme.textSecondary)
+                                        .frame(width: 22, alignment: .center)
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(piece.title)
+                                            .font(TempoType.rowTitle)
+                                            .foregroundStyle(TempoTheme.textPrimary)
+                                            .lineLimit(1)
+
+                                        Text(rowSubtitle(for: piece))
+                                            .font(TempoType.caption.monospacedDigit())
+                                            .foregroundStyle(TempoTheme.textSecondary)
+                                            .lineLimit(1)
+                                    }
+
+                                    Spacer()
                                 }
+                                .padding(.vertical, 4)
                             }
                             .listRowBackground(TempoTheme.surface)
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -96,26 +201,12 @@ struct RepertoireView: View {
                                 }
                             }
                         }
-                    }
-                } header: {
-                    HStack {
-                        Text("Pieces")
+                    } header: {
+                        Text("Songs")
                             .font(TempoType.sectionTitle)
                             .foregroundStyle(TempoTheme.textPrimary)
                             .textCase(nil)
-
-                        Spacer()
-
-                        if !entitlement.isPro {
-                            Text(pieces.count > AppConstants.StoreKit.freePieceLimit
-                                 ? "Free plan"
-                                 : "\(pieces.count) of \(AppConstants.StoreKit.freePieceLimit) free")
-                                .font(TempoType.caption)
-                                .foregroundStyle(TempoTheme.textTertiary)
-                                .textCase(nil)
-                        }
                     }
-                    .padding(.bottom, 2)
                 }
             }
             .listStyle(.insetGrouped)
@@ -136,14 +227,14 @@ struct RepertoireView: View {
                         Image(systemName: "plus")
                             .font(.body.weight(.semibold))
                     }
-                    .accessibilityLabel("Add piece")
+                    .accessibilityLabel("Add song")
                 }
             }
             .sheet(isPresented: $showingNewPiece) {
                 PieceEditorSheet()
             }
             .sheet(isPresented: $showingProSheet) {
-                TempoCamProSheet(reason: "Track unlimited pieces alongside watermark-free reels.")
+                TempoCamProSheet(reason: "Track unlimited songs and export watermark-free reels.")
             }
             .fullScreenCover(item: $activeCameraPiece) { piece in
                 StudioCameraView(piece: piece)
@@ -151,100 +242,22 @@ struct RepertoireView: View {
         }
     }
 
-    private func statColumn(value: String, unit: String?, label: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(value)
-                    .font(TempoType.metricValue)
-                    .foregroundStyle(TempoTheme.textPrimary)
-                if let unit {
-                    Text(unit)
-                        .font(TempoType.caption)
-                        .foregroundStyle(TempoTheme.textSecondary)
-                }
-            }
+    private func compactStat(value: String, label: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(value)
+                .font(TempoType.metricValue)
+                .foregroundStyle(TempoTheme.textPrimary)
             Text(label)
                 .font(TempoType.caption)
-                .foregroundStyle(TempoTheme.textTertiary)
+                .foregroundStyle(TempoTheme.textSecondary)
         }
     }
 
-    private var emptyRepertoireRow: some View {
-        VStack(alignment: .leading, spacing: TempoTheme.Spacing.sm) {
-            Text("No pieces yet")
-                .font(TempoType.rowTitle)
-                .foregroundStyle(TempoTheme.textPrimary)
-
-            Text("Add the song, riff, or vocal piece you are learning to start logging Day 1 takes.")
-                .font(TempoType.secondary)
-                .foregroundStyle(TempoTheme.textSecondary)
-
-            Button("Add first piece") {
-                HapticsManager.tap()
-                showingNewPiece = true
-            }
-            .font(TempoType.rowTitle)
-            .foregroundStyle(TempoTheme.accent)
-            .padding(.top, 4)
+    private func rowSubtitle(for piece: PracticePiece) -> String {
+        let clipCount = piece.takes.count
+        if clipCount == 0 {
+            return "Day \(piece.dayCountSinceStart)"
         }
-        .padding(.vertical, 8)
-    }
-}
-
-private struct PieceRowView: View {
-    let piece: PracticePiece
-    let onRecordTap: () -> Void
-
-    var body: some View {
-        HStack(spacing: 11) {
-            Image(systemName: piece.instrument.symbolName)
-                .font(.body.weight(.regular))
-                .foregroundStyle(TempoTheme.textSecondary)
-                .frame(width: 22, alignment: .center)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(piece.title)
-                    .font(TempoType.rowTitle)
-                    .foregroundStyle(TempoTheme.textPrimary)
-                    .lineLimit(1)
-
-                HStack(spacing: 5) {
-                    Text("Day \(piece.dayCountSinceStart)")
-                    Text("·")
-                    Text("\(piece.currentBPM) BPM")
-                    if !piece.takes.isEmpty {
-                        Text("·")
-                        Text("\(piece.takes.count)t")
-                    }
-                }
-                .font(TempoType.caption.monospacedDigit())
-                .foregroundStyle(TempoTheme.textSecondary)
-                .lineLimit(1)
-            }
-            .layoutPriority(1)
-
-            Spacer(minLength: 6)
-
-            Button(action: onRecordTap) {
-                HStack(spacing: 5) {
-                    Circle()
-                        .fill(TempoTheme.accent)
-                        .frame(width: 7, height: 7)
-                    Text("Rec")
-                        .font(TempoType.caption.weight(.semibold))
-                        .foregroundStyle(TempoTheme.textPrimary)
-                }
-                .padding(.horizontal, 11)
-                .padding(.vertical, 7)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(TempoTheme.surfaceElevated)
-                )
-            }
-            .buttonStyle(.plain)
-            .fixedSize()
-            .accessibilityLabel("Open camera for \(piece.title)")
-        }
-        .padding(.vertical, 4)
+        return "Day \(piece.dayCountSinceStart) · \(clipCount) \(clipCount == 1 ? "clip" : "clips")"
     }
 }
