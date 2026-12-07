@@ -27,7 +27,7 @@ struct ReelStudioView: View {
            let match = pieces.first(where: { $0.id == id }) {
             return match
         }
-        return pieces.first
+        return pieces.first(where: { $0.takes.count >= 2 }) ?? pieces.first
     }
 
     private var takes: [PracticeTake] {
@@ -67,24 +67,36 @@ struct ReelStudioView: View {
                                         .font(TempoType.secondary)
                                         .foregroundStyle(TempoTheme.textSecondary)
                                     Spacer()
-                                    Picker("Piece", selection: Binding(
-                                        get: { piece.id },
-                                        set: { newID in
-                                            selectedPieceID = newID
-                                            firstTakeID = nil
-                                            latestTakeID = nil
-                                            exportedURL = nil
-                                        }
-                                    )) {
+                                    Menu {
                                         ForEach(pieces) { item in
-                                            Text(item.title).tag(item.id)
+                                            Button {
+                                                selectedPieceID = item.id
+                                                firstTakeID = nil
+                                                latestTakeID = nil
+                                                exportedURL = nil
+                                                HapticsManager.tick()
+                                            } label: {
+                                                if item.id == piece.id {
+                                                    Label(item.title, systemImage: "checkmark")
+                                                } else {
+                                                    Text(item.title)
+                                                }
+                                            }
+                                        }
+                                    } label: {
+                                        HStack(spacing: 4) {
+                                            Text(piece.title)
+                                                .font(TempoType.rowTitle)
+                                                .foregroundStyle(TempoTheme.textPrimary)
+                                                .lineLimit(1)
+                                            Image(systemName: "chevron.up.chevron.down")
+                                                .font(.caption.weight(.semibold))
+                                                .foregroundStyle(TempoTheme.textTertiary)
                                         }
                                     }
-                                    .pickerStyle(.menu)
-                                    .tint(TempoTheme.textPrimary)
                                 }
                                 .padding(.horizontal, TempoTheme.Spacing.md)
-                                .padding(.vertical, 10)
+                                .padding(.vertical, 12)
                                 .background(
                                     RoundedRectangle(cornerRadius: TempoTheme.Radius.md, style: .continuous)
                                         .fill(TempoTheme.surface)
@@ -107,8 +119,8 @@ struct ReelStudioView: View {
                             layout: layoutStyle,
                             showWatermark: entitlement.shouldWatermarkExports
                         )
-                        .frame(maxWidth: 270)
-                        .shadow(color: Color.black.opacity(0.14), radius: 18, x: 0, y: 10)
+                        .frame(maxWidth: 224)
+                        .shadow(color: Color.black.opacity(0.14), radius: 16, x: 0, y: 8)
 
                         // Take slot selectors
                         if takes.count >= 2 {
