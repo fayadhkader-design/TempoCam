@@ -21,24 +21,10 @@ struct SessionDraftSummary: Identifiable, Sendable {
 struct SessionSummarySheet: View {
     let piece: PracticePiece
     let draft: SessionDraftSummary
-    let onSave: (Int, String) -> Void
+    let onSave: (String) -> Void
     let onDiscard: () -> Void
 
-    @State private var bpm: Int
     @State private var note: String = ""
-
-    init(
-        piece: PracticePiece,
-        draft: SessionDraftSummary,
-        onSave: @escaping (Int, String) -> Void,
-        onDiscard: @escaping () -> Void
-    ) {
-        self.piece = piece
-        self.draft = draft
-        self.onSave = onSave
-        self.onDiscard = onDiscard
-        _bpm = State(initialValue: draft.bpm)
-    }
 
     var body: some View {
         NavigationStack {
@@ -50,8 +36,7 @@ struct SessionSummarySheet: View {
                             .foregroundStyle(TempoTheme.textPrimary)
 
                         HStack(spacing: TempoTheme.Spacing.lg) {
-                            metric("Active", value: PracticeStatsCalculator.formatClock(draft.activeSeconds))
-                            metric("Playing", value: "\(Int((draft.activeRatio * 100).rounded()))%")
+                            metric("Practiced", value: PracticeStatsCalculator.formatClock(draft.activeSeconds))
                             if let acc = draft.intonationAccuracy {
                                 metric("In tune", value: "\(Int((acc * 100).rounded()))%")
                             }
@@ -61,27 +46,21 @@ struct SessionSummarySheet: View {
                     .listRowBackground(TempoTheme.surface)
                 }
 
-                Section("Log tempo") {
-                    TactileBPMDial(bpm: $bpm)
-                        .padding(.vertical, 4)
-                        .listRowBackground(TempoTheme.surface)
-                }
-
-                Section("Session note") {
-                    TextField("What felt cleaner today?", text: $note)
+                Section {
+                    TextField("Optional note", text: $note)
                         .font(TempoType.body)
                         .listRowBackground(TempoTheme.surface)
                 }
 
                 Section {
                     Button {
-                        onSave(bpm, note.trimmingCharacters(in: .whitespacesAndNewlines))
+                        onSave(note.trimmingCharacters(in: .whitespacesAndNewlines))
                     } label: {
-                        Text(draft.takeRelativePath != nil ? "Save Take & Session" : "Save Session")
-                            .font(TempoType.rowTitle)
+                        Text(draft.takeRelativePath != nil ? "Save Clip" : "Save Session")
+                            .font(TempoType.rowTitle.weight(.semibold))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 46)
+                            .frame(height: 50)
                             .background(
                                 RoundedRectangle(cornerRadius: TempoTheme.Radius.md, style: .continuous)
                                     .fill(TempoTheme.accent)
@@ -94,7 +73,7 @@ struct SessionSummarySheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(TempoTheme.canvas)
-            .navigationTitle("Session Complete")
+            .navigationTitle("Nice work")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -104,12 +83,13 @@ struct SessionSummarySheet: View {
                 }
             }
         }
+        .presentationDetents([.medium])
     }
 
     private func metric(_ label: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(TempoType.metricValue)
+                .font(TempoType.clockHero)
                 .foregroundStyle(TempoTheme.textPrimary)
             Text(label)
                 .font(TempoType.caption)
