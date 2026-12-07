@@ -15,13 +15,12 @@ struct StudioCameraView: View {
     @State private var cameraEngine = StudioCameraEngine()
     @State private var audioEngine = StudioAudioEngine()
 
+    // Simple 2-mode camera: Timelapse (Latent-style session) or Clean Clip (Day 1 vs Today)
     @State private var selectedMode: StudioCaptureMode
     @State private var showGhostOverlay = false
     @State private var ghostOpacity: Double = AppConstants.Capture.defaultGhostOpacity
-    @State private var showPitchTape: Bool
-    @State private var showLyricsPrompt: Bool
-    @State private var lyricsScrollOffset: CGFloat = 0
-    @State private var showControlsSheet = false
+    @State private var singOverlayActive: Bool
+    @State private var showToolsSheet = false
     @State private var clapToastText: String?
 
     // Session timers
@@ -39,12 +38,15 @@ struct StudioCameraView: View {
         !piece.lyricsOrNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    private var primaryModes: [StudioCaptureMode] {
+        [.timelapse, .cleanTake]
+    }
+
     init(piece: PracticePiece) {
         self.piece = piece
-        let initialMode: StudioCaptureMode = piece.instrument.prefersSingingMode ? .sing : .timelapse
-        _selectedMode = State(initialValue: initialMode)
-        _showPitchTape = State(initialValue: piece.instrument.prefersPitchMeter)
-        _showLyricsPrompt = State(initialValue: piece.instrument.prefersSingingMode)
+        let isVocal = piece.instrument.prefersSingingMode
+        _selectedMode = State(initialValue: isVocal ? .cleanTake : .timelapse)
+        _singOverlayActive = State(initialValue: isVocal)
     }
 
     var body: some View {
@@ -59,46 +61,46 @@ struct StudioCameraView: View {
                     .ignoresSafeArea()
             }
 
-            // Optical Day 1 Ghost Framing Overlay
+            // Optical Day 1 Ghost Framing Overlay (only when toggled on)
             if showGhostOverlay {
                 ghostOverlayLayer
             }
 
-            // Subtle visual beat pulse frame border (zero audio bleed)
+            // Optional silent visual beat pulse border (off by default until enabled in Tools)
             if audioEngine.visualPulseActive && audioEngine.isBeatFlashing {
                 RoundedRectangle(cornerRadius: 42, style: .continuous)
-                    .stroke(TempoTheme.viewfinderRec.opacity(0.45), lineWidth: 2.5)
+                    .stroke(TempoTheme.viewfinderRec.opacity(0.42), lineWidth: 2.5)
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
                     .transition(.opacity)
             }
 
-            // Top and bottom legibility scrims
+            // Subtle top & bottom legibility scrims
             VStack(spacing: 0) {
                 LinearGradient(
-                    colors: [Color.black.opacity(0.72), Color.clear],
+                    colors: [Color.black.opacity(0.68), Color.clear],
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .frame(height: 150)
+                .frame(height: 130)
 
                 Spacer()
 
                 LinearGradient(
-                    colors: [Color.clear, Color.black.opacity(0.84)],
+                    colors: [Color.clear, Color.black.opacity(0.82)],
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .frame(height: 260)
+                .frame(height: 230)
             }
             .ignoresSafeArea()
             .allowsHitTesting(false)
 
-            // Main tactile camera HUD
+            // Clean, open camera HUD
             VStack(spacing: 12) {
                 topBar
 
-                if showPitchTape {
+                if singOverlayActive {
                     PitchTapeView(
                         noteName: audioEngine.currentPitch?.noteName,
                         cents: audioEngine.currentPitch?.centsOffset ?? 0,
@@ -119,58 +121,43 @@ struct StudioCameraView: View {
                     .foregroundStyle(TempoTheme.viewfinderInk)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 7)
-                    .background(Capsule().fill(TempoTheme.viewfinderInTune.opacity(0.85)))
+                    .background(Capsule().fill(TempoTheme.viewfinderInTune.opacity(0.88)))
                     .transition(.opacity.combined(with: .scale(scale: 0.94)))
                 }
 
                 Spacer()
 
-                if showLyricsPrompt && hasLyrics {
+                if singOverlayActive && hasLyrics {
                     lyricsTeleprompterView
                         .padding(.horizontal, TempoTheme.Spacing.md)
                         .transition(.opacity)
                 }
 
-                if showGhostOverlay {
-                    ghostOpacityBar
-                        .padding(.horizontal, TempoTheme.Spacing.lg)
-                }
-
                 bottomStudioDock
             }
-            .padding(.bottom, 12)
+            .padding(.bottom, 14)
         }
         .preferredColorScheme(.dark)
         .statusBarHidden(true)
         .task {
             ghostOpacity = defaultGhostOpacity
             audioEngine.bpm = piece.currentBPM
+            audioEngine.visualPulseActive = false
             audioEngine.gateThresholdDB = Float(gateThresholdDB)
-            audioEngine.pitchTrackingEnabled = showPitchTape
+            audioEngine.pitchTrackingEnabled = singOverlayActive
             audioEngine.onDoubleClap = { handleDoubleClap() }
 
             await cameraEngine.prepare()
-            await audioEngine.start(backingTrackSafe: selectedMode == .sing)
+            // Always keep backing-track-safe audio active so Spotify/Apple Music never cuts out
+            await audioEngine.start(backingTrackSafe: true)
         }
-        .onChange(of: selectedMode) { _, newMode in
-            HapticsManager.tick()
-            if newMode == .sing {
-                showPitchTape = true
-                if hasLyrics { showLyricsPrompt = true }
-            }
-            Task {
-                audioEngine.stop()
-                await audioEngine.start(backingTrackSafe: newMode == .sing)
-            }
-        }
-        .onChange(of: showPitchTape) { _, enabled in
+        .onChange(of: singOverlayActive) { _, enabled in
             audioEngine.pitchTrackingEnabled = enabled
         }
         .onChange(of: piece.currentBPM) { _, newBPM in
             audioEngine.bpm = newBPM
         }
         .onChange(of: scenePhase) { _, newPhase in
-            // Foreground-only camera rule (App Store Guideline 4.2 / 5.1.1)
             if newPhase != .active && cameraEngine.isRecording {
                 Task { await stopSessionAndPresentSummary() }
             }
@@ -180,21 +167,19 @@ struct StudioCameraView: View {
             audioEngine.stop()
             cameraEngine.teardown()
         }
-        .sheet(isPresented: $showControlsSheet) {
-            StudioOptionsSheet(
+        .sheet(isPresented: $showToolsSheet) {
+            StudioToolsSheet(
                 bpm: $piece.currentBPM,
                 visualPulse: $audioEngine.visualPulseActive,
                 audibleClick: $audioEngine.audibleClickEnabled,
-                showPitchTape: $showPitchTape,
-                showLyrics: $showLyricsPrompt,
-                clapTriggerEnabled: $clapTriggerEnabled,
-                hasLyrics: hasLyrics
+                ghostOpacity: $ghostOpacity,
+                clapTriggerEnabled: $clapTriggerEnabled
             )
             .presentationDetents([.medium])
         }
         .sheet(item: $pendingSummary) { draft in
-            SessionSummarySheet(piece: piece, draft: draft) { savedBPM, note in
-                commitDraft(draft, updatedBPM: savedBPM, note: note)
+            SessionSummarySheet(piece: piece, draft: draft) { note in
+                commitDraft(draft, note: note)
                 dismiss()
             } onDiscard: {
                 pendingSummary = nil
@@ -202,7 +187,7 @@ struct StudioCameraView: View {
         }
     }
 
-    // MARK: - Top Bar
+    // MARK: - Minimal Top Bar
 
     private var topBar: some View {
         HStack(spacing: 12) {
@@ -217,33 +202,17 @@ struct StudioCameraView: View {
                     .font(.body.weight(.semibold))
                     .foregroundStyle(TempoTheme.viewfinderInk)
                     .frame(width: 44, height: 44)
-                    .background(Circle().fill(Color.black.opacity(0.45)))
+                    .background(Circle().fill(Color.black.opacity(0.42)))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Close studio")
+            .accessibilityLabel("Close camera")
 
             Spacer()
 
-            VStack(spacing: 3) {
-                Text(piece.title)
-                    .font(TempoType.rowTitle)
-                    .foregroundStyle(TempoTheme.viewfinderInk)
-                    .lineLimit(1)
-
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(audioEngine.isPlayingActive ? TempoTheme.viewfinderInTune : TempoTheme.viewfinderCaution)
-                        .frame(width: 6, height: 6)
-
-                    Text("\(piece.currentBPM) BPM")
-                    if selectedMode == .sing {
-                        Text("·")
-                        Text("Backing safe")
-                    }
-                }
-                .font(TempoType.caption.monospacedDigit())
-                .foregroundStyle(TempoTheme.viewfinderMuted)
-            }
+            Text(piece.title)
+                .font(TempoType.rowTitle)
+                .foregroundStyle(TempoTheme.viewfinderInk)
+                .lineLimit(1)
 
             Spacer()
 
@@ -255,7 +224,7 @@ struct StudioCameraView: View {
                         .font(.body.weight(.medium))
                         .foregroundStyle(TempoTheme.viewfinderInk)
                         .frame(width: 40, height: 40)
-                        .background(Circle().fill(Color.black.opacity(0.45)))
+                        .background(Circle().fill(Color.black.opacity(0.42)))
                 }
                 .buttonStyle(.plain)
                 .disabled(cameraEngine.isRecording)
@@ -264,23 +233,23 @@ struct StudioCameraView: View {
 
                 Button {
                     HapticsManager.tap()
-                    showControlsSheet = true
+                    showToolsSheet = true
                 } label: {
-                    Image(systemName: "slider.horizontal.3")
-                        .font(.body.weight(.medium))
+                    Image(systemName: "ellipsis")
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(TempoTheme.viewfinderInk)
                         .frame(width: 40, height: 40)
-                        .background(Circle().fill(Color.black.opacity(0.45)))
+                        .background(Circle().fill(Color.black.opacity(0.42)))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Studio settings")
+                .accessibilityLabel("More camera tools")
             }
         }
         .padding(.horizontal, TempoTheme.Spacing.md)
         .padding(.top, 8)
     }
 
-    // MARK: - Ghost Framing Overlay
+    // MARK: - Ghost Overlay
 
     @ViewBuilder
     private var ghostOverlayLayer: some View {
@@ -293,17 +262,16 @@ struct StudioCameraView: View {
                 .blendMode(.screen)
                 .allowsHitTesting(false)
         } else {
-            // Subtle optical silhouette alignment guides before Day 1 is captured
             GeometryReader { geo in
                 let w = geo.size.width
                 let h = geo.size.height
                 Path { path in
-                    path.move(to: CGPoint(x: w / 3, y: h * 0.16))
-                    path.addLine(to: CGPoint(x: w / 3, y: h * 0.78))
-                    path.move(to: CGPoint(x: 2 * w / 3, y: h * 0.16))
-                    path.addLine(to: CGPoint(x: 2 * w / 3, y: h * 0.78))
-                    path.move(to: CGPoint(x: w * 0.1, y: h * 0.47))
-                    path.addLine(to: CGPoint(x: w * 0.9, y: h * 0.47))
+                    path.move(to: CGPoint(x: w / 3, y: h * 0.18))
+                    path.addLine(to: CGPoint(x: w / 3, y: h * 0.76))
+                    path.move(to: CGPoint(x: 2 * w / 3, y: h * 0.18))
+                    path.addLine(to: CGPoint(x: 2 * w / 3, y: h * 0.76))
+                    path.move(to: CGPoint(x: w * 0.12, y: h * 0.47))
+                    path.addLine(to: CGPoint(x: w * 0.88, y: h * 0.47))
                 }
                 .stroke(TempoTheme.viewfinderInk.opacity(ghostOpacity), style: StrokeStyle(lineWidth: 0.75, dash: [4, 4]))
             }
@@ -312,20 +280,7 @@ struct StudioCameraView: View {
         }
     }
 
-    private var ghostOpacityBar: some View {
-        HStack(spacing: 10) {
-            Text(ghostImage != nil ? "Day 1 Ghost" : "Align Grid")
-                .font(TempoType.caption)
-                .foregroundStyle(TempoTheme.viewfinderMuted)
-            Slider(value: $ghostOpacity, in: 0.10...0.65)
-                .tint(TempoTheme.viewfinderInk)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(Capsule().fill(Color.black.opacity(0.55)))
-    }
-
-    // MARK: - Singing Teleprompter
+    // MARK: - Singing Lyrics Cue
 
     private var lyricsTeleprompterView: some View {
         ScrollView(.vertical, showsIndicators: false) {
@@ -338,57 +293,52 @@ struct StudioCameraView: View {
                 .padding(.vertical, 10)
                 .padding(.horizontal, 14)
         }
-        .frame(maxHeight: 132)
+        .frame(maxHeight: 124)
         .background(
             RoundedRectangle(cornerRadius: TempoTheme.Radius.md, style: .continuous)
                 .fill(Color.black.opacity(0.56))
         )
     }
 
-    // MARK: - Bottom Studio Shutter Dock
+    // MARK: - Minimal Bottom Dock (Latent x iPhone Camera)
 
     private var bottomStudioDock: some View {
         VStack(spacing: 16) {
-            // Live Audio Gate & Timecode Strip
-            HStack(spacing: 10) {
-                HStack(spacing: 6) {
+            // Only show live clock while recording — clean viewfinder when idle
+            if cameraEngine.isRecording {
+                HStack(spacing: 8) {
                     Circle()
                         .fill(audioEngine.isPlayingActive ? TempoTheme.viewfinderInTune : TempoTheme.viewfinderCaution)
                         .frame(width: 7, height: 7)
 
-                    Text(cameraEngine.isRecording
-                         ? (audioEngine.isPlayingActive ? "Playing" : "Gate paused")
-                         : (audioEngine.isPlayingActive ? "Hearing sound" : "Ready"))
-                        .font(TempoType.caption.weight(.medium))
-                        .foregroundStyle(TempoTheme.viewfinderInk)
-                }
-
-                if cameraEngine.isRecording {
-                    Text("·")
-                        .foregroundStyle(TempoTheme.viewfinderMuted)
                     Text(PracticeStatsCalculator.formatClock(activeSeconds))
                         .font(TempoType.hudReadout)
                         .foregroundStyle(TempoTheme.viewfinderInk)
-                    Text("/ \(PracticeStatsCalculator.formatClock(elapsedSeconds))")
-                        .font(TempoType.caption.monospacedDigit())
-                        .foregroundStyle(TempoTheme.viewfinderMuted)
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 7)
-            .background(Capsule().fill(Color.black.opacity(0.55)))
 
-            // Mode Selector Rail (Timelapse · Take · Sing)
-            HStack(spacing: 6) {
-                ForEach(StudioCaptureMode.allCases) { mode in
+                    if !audioEngine.isPlayingActive {
+                        Text("Paused")
+                            .font(TempoType.caption)
+                            .foregroundStyle(TempoTheme.viewfinderMuted)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(Color.black.opacity(0.58)))
+                .transition(.opacity)
+            }
+
+            // Simple 2-mode pill: Timelapse | Clip
+            HStack(spacing: 4) {
+                ForEach(primaryModes) { mode in
                     Button {
                         guard !cameraEngine.isRecording else { return }
+                        HapticsManager.tick()
                         selectedMode = mode
                     } label: {
-                        Text(mode.shortLabel)
+                        Text(mode == .timelapse ? "Timelapse" : "Clip")
                             .font(TempoType.caption.weight(selectedMode == mode ? .semibold : .regular))
                             .foregroundStyle(selectedMode == mode ? TempoTheme.viewfinderBlack : TempoTheme.viewfinderInk.opacity(0.8))
-                            .padding(.horizontal, 16)
+                            .padding(.horizontal, 18)
                             .padding(.vertical, 8)
                             .background(
                                 Capsule(style: .continuous)
@@ -402,9 +352,8 @@ struct StudioCameraView: View {
             .padding(3)
             .background(Capsule().fill(TempoTheme.viewfinderChrome.opacity(0.85)))
 
-            // Shutter Row: Ghost (left) · Physical Shutter (center) · Pitch / Clap (right)
+            // Tactile Shutter Row: Ghost | Shutter | Sing
             HStack {
-                // Left utility: Ghost Overlay Toggle
                 Button {
                     HapticsManager.tap()
                     withAnimation(.easeOut(duration: 0.18)) {
@@ -425,7 +374,6 @@ struct StudioCameraView: View {
 
                 Spacer()
 
-                // Center Tactile Leica / Kino Shutter
                 Button {
                     if cameraEngine.isRecording {
                         Task { await stopSessionAndPresentSummary() }
@@ -438,8 +386,7 @@ struct StudioCameraView: View {
                             .stroke(TempoTheme.viewfinderInk.opacity(0.92), lineWidth: 3.5)
                             .frame(width: 78, height: 78)
 
-                        // Progress arc for 60s Clean Take / Sing clips
-                        if cameraEngine.isRecording && selectedMode != .timelapse {
+                        if cameraEngine.isRecording && selectedMode == .cleanTake {
                             Circle()
                                 .trim(from: 0, to: min(1.0, elapsedSeconds / AppConstants.Capture.maxCleanTakeDurationSeconds))
                                 .stroke(TempoTheme.viewfinderRec, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
@@ -461,18 +408,17 @@ struct StudioCameraView: View {
 
                 Spacer()
 
-                // Right utility: Pitch Ribbon Toggle
                 Button {
                     HapticsManager.tap()
                     withAnimation(.easeOut(duration: 0.18)) {
-                        showPitchTape.toggle()
+                        singOverlayActive.toggle()
                     }
                 } label: {
                     VStack(spacing: 4) {
-                        Image(systemName: showPitchTape ? "tuningfork" : "tuningfork")
+                        Image(systemName: singOverlayActive ? "mic.fill" : "mic")
                             .font(.title3)
-                            .foregroundStyle(showPitchTape ? TempoTheme.viewfinderInTune : TempoTheme.viewfinderInk)
-                        Text("Pitch")
+                            .foregroundStyle(singOverlayActive ? TempoTheme.viewfinderInTune : TempoTheme.viewfinderInk)
+                        Text("Sing")
                             .font(TempoType.micro)
                             .foregroundStyle(TempoTheme.viewfinderMuted)
                     }
@@ -502,7 +448,7 @@ struct StudioCameraView: View {
                 if audioEngine.isPlayingActive {
                     activeSeconds += 0.25
                 }
-                if selectedMode != .timelapse && elapsedSeconds >= AppConstants.Capture.maxCleanTakeDurationSeconds {
+                if selectedMode == .cleanTake && elapsedSeconds >= AppConstants.Capture.maxCleanTakeDurationSeconds {
                     await stopSessionAndPresentSummary()
                     break
                 }
@@ -515,13 +461,11 @@ struct StudioCameraView: View {
         HapticsManager.clapMarked()
 
         if !cameraEngine.isRecording {
-            if selectedMode == .timelapse {
-                selectedMode = .cleanTake
-            }
-            showClapToast("Clap heard — recording take")
+            selectedMode = .cleanTake
+            showClapToast("Recording clip")
             startSession(clapTriggered: true)
         } else {
-            showClapToast("Clap heard — take saved")
+            showClapToast("Clip saved")
             Task { await stopSessionAndPresentSummary() }
         }
     }
@@ -531,7 +475,7 @@ struct StudioCameraView: View {
             clapToastText = text
         }
         Task {
-            try? await Task.sleep(nanoseconds: 2_200_000_000)
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
             withAnimation(.easeIn(duration: 0.25)) {
                 clapToastText = nil
             }
@@ -543,7 +487,7 @@ struct StudioCameraView: View {
         sessionClockTask = nil
 
         let total = max(1, elapsedSeconds)
-        let active = max(min(activeSeconds, total), selectedMode != .timelapse ? total * 0.85 : activeSeconds)
+        let active = max(min(activeSeconds, total), selectedMode == .cleanTake ? total * 0.88 : activeSeconds)
         let dayNum = PracticeStatsCalculator.dayNumber(from: piece.createdAt, to: .now)
         let result = await cameraEngine.stopRecording(
             mode: selectedMode,
@@ -563,28 +507,28 @@ struct StudioCameraView: View {
             break
         }
 
+        let effectiveMode: StudioCaptureMode = singOverlayActive ? .sing : selectedMode
         pendingSummary = SessionDraftSummary(
-            mode: selectedMode,
+            mode: effectiveMode,
             dayNumber: dayNum,
             totalSeconds: total,
             activeSeconds: active,
             bpm: piece.currentBPM,
-            intonationAccuracy: audioEngine.inTuneSampleRatio,
+            intonationAccuracy: singOverlayActive ? audioEngine.inTuneSampleRatio : nil,
             takeRelativePath: takeRelPath,
             timelapseRelativePath: timelapseRelPath,
             wasClapTriggered: wasCurrentTakeClapTriggered
         )
     }
 
-    private func commitDraft(_ draft: SessionDraftSummary, updatedBPM: Int, note: String) {
-        piece.currentBPM = updatedBPM
+    private func commitDraft(_ draft: SessionDraftSummary, note: String) {
         piece.lastPracticedAt = .now
 
         let session = PracticeSession(
             startedAt: .now,
             totalSeconds: draft.totalSeconds,
             activeSeconds: draft.activeSeconds,
-            bpm: updatedBPM,
+            bpm: draft.bpm,
             mode: draft.mode,
             avgIntonationAccuracy: draft.intonationAccuracy,
             timelapseRelativePath: draft.timelapseRelativePath,
@@ -597,7 +541,7 @@ struct StudioCameraView: View {
             let take = PracticeTake(
                 recordedAt: .now,
                 dayNumber: draft.dayNumber,
-                bpm: updatedBPM,
+                bpm: draft.bpm,
                 durationSeconds: draft.totalSeconds,
                 videoRelativePath: relPath,
                 isCleanTake: true,
@@ -626,35 +570,42 @@ struct StudioCameraView: View {
     }
 }
 
-private struct StudioOptionsSheet: View {
+private struct StudioToolsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var bpm: Int
     @Binding var visualPulse: Bool
     @Binding var audibleClick: Bool
-    @Binding var showPitchTape: Bool
-    @Binding var showLyrics: Bool
+    @Binding var ghostOpacity: Double
     @Binding var clapTriggerEnabled: Bool
-    let hasLyrics: Bool
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Tempo & Pulse") {
+                Section("Tempo") {
                     TactileBPMDial(bpm: $bpm)
                         .padding(.vertical, 4)
 
-                    Toggle("Visual pulse border", isOn: $visualPulse)
-                    Toggle("Wired-headphone click", isOn: $audibleClick)
+                    Toggle("Visual beat pulse", isOn: $visualPulse)
+                    Toggle("Metronome click (wired)", isOn: $audibleClick)
                 }
 
-                Section("Studio Guides") {
-                    Toggle("Live pitch ribbon", isOn: $showPitchTape)
-                    Toggle("Lyrics teleprompter", isOn: $showLyrics)
-                        .disabled(!hasLyrics)
-                    Toggle("Double-clap take trigger", isOn: $clapTriggerEnabled)
+                Section("Camera") {
+                    Toggle("Double-clap to start clip", isOn: $clapTriggerEnabled)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("Ghost visibility")
+                            Spacer()
+                            Text("\(Int((ghostOpacity * 100).rounded()))%")
+                                .font(TempoType.metricCompact)
+                                .foregroundStyle(TempoTheme.textSecondary)
+                        }
+                        Slider(value: $ghostOpacity, in: 0.12...0.60)
+                            .tint(TempoTheme.accent)
+                    }
                 }
             }
-            .navigationTitle("Studio Controls")
+            .navigationTitle("Camera Tools")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
