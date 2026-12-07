@@ -20,6 +20,7 @@ struct ReelStudioView: View {
     @State private var exportedURL: URL?
     @State private var statusBanner: String?
     @State private var errorMessage: String?
+    @State private var showingClipPicker = false
     @State private var showingProSheet = false
 
     private var activePiece: PracticePiece? {
@@ -57,51 +58,49 @@ struct ReelStudioView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: TempoTheme.Spacing.lg) {
+                VStack(spacing: TempoTheme.Spacing.md) {
                     if let piece = activePiece {
-                        // Piece & Layout Controls
-                        VStack(spacing: TempoTheme.Spacing.sm) {
+                        // Clean 1-row controls: Song menu + Split/Stacked switcher
+                        HStack(spacing: 10) {
                             if pieces.count > 1 {
-                                HStack {
-                                    Text("Piece")
-                                        .font(TempoType.secondary)
-                                        .foregroundStyle(TempoTheme.textSecondary)
-                                    Spacer()
-                                    Menu {
-                                        ForEach(pieces) { item in
-                                            Button {
-                                                selectedPieceID = item.id
-                                                firstTakeID = nil
-                                                latestTakeID = nil
-                                                exportedURL = nil
-                                                HapticsManager.tick()
-                                            } label: {
-                                                if item.id == piece.id {
-                                                    Label(item.title, systemImage: "checkmark")
-                                                } else {
-                                                    Text(item.title)
-                                                }
+                                Menu {
+                                    ForEach(pieces) { item in
+                                        Button {
+                                            selectedPieceID = item.id
+                                            firstTakeID = nil
+                                            latestTakeID = nil
+                                            exportedURL = nil
+                                            HapticsManager.tick()
+                                        } label: {
+                                            if item.id == piece.id {
+                                                Label(item.title, systemImage: "checkmark")
+                                            } else {
+                                                Text(item.title)
                                             }
                                         }
-                                    } label: {
-                                        HStack(spacing: 4) {
-                                            Text(piece.title)
-                                                .font(TempoType.rowTitle)
-                                                .foregroundStyle(TempoTheme.textPrimary)
-                                                .lineLimit(1)
-                                            Image(systemName: "chevron.up.chevron.down")
-                                                .font(.caption.weight(.semibold))
-                                                .foregroundStyle(TempoTheme.textTertiary)
-                                        }
                                     }
+                                } label: {
+                                    HStack(spacing: 5) {
+                                        Text(piece.title)
+                                            .font(TempoType.rowTitle)
+                                            .foregroundStyle(TempoTheme.textPrimary)
+                                            .lineLimit(1)
+                                        Image(systemName: "chevron.up.chevron.down")
+                                            .font(.caption2.weight(.semibold))
+                                            .foregroundStyle(TempoTheme.textTertiary)
+                                    }
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                                    .background(Capsule().fill(TempoTheme.surface))
                                 }
-                                .padding(.horizontal, TempoTheme.Spacing.md)
-                                .padding(.vertical, 12)
-                                .background(
-                                    RoundedRectangle(cornerRadius: TempoTheme.Radius.md, style: .continuous)
-                                        .fill(TempoTheme.surface)
-                                )
+                            } else {
+                                Text(piece.title)
+                                    .font(TempoType.rowTitle)
+                                    .foregroundStyle(TempoTheme.textPrimary)
+                                    .lineLimit(1)
                             }
+
+                            Spacer(minLength: 6)
 
                             Picker("Layout", selection: $layoutStyle) {
                                 ForEach(ReelLayoutStyle.allCases) { style in
@@ -109,9 +108,10 @@ struct ReelStudioView: View {
                                 }
                             }
                             .pickerStyle(.segmented)
+                            .frame(width: 152)
                         }
 
-                        // True 9:16 Editorial Split-Screen Preview
+                        // True 9:16 Day 1 vs. Today preview card
                         ReelFramePreview(
                             piece: piece,
                             firstTake: firstTake,
@@ -119,126 +119,88 @@ struct ReelStudioView: View {
                             layout: layoutStyle,
                             showWatermark: entitlement.shouldWatermarkExports
                         )
-                        .frame(width: 224, height: 398)
+                        .frame(width: 214, height: 380)
                         .shadow(color: Color.black.opacity(0.14), radius: 16, x: 0, y: 8)
+                        .padding(.vertical, 4)
 
-                        // Take slot selectors
-                        if takes.count >= 2 {
-                            VStack(spacing: 0) {
-                                takePickerRow(
-                                    label: "Before",
-                                    selection: Binding(
-                                        get: { firstTake?.id ?? takes[0].id },
-                                        set: { firstTakeID = $0; exportedURL = nil }
-                                    )
-                                )
-
-                                Divider().padding(.leading, TempoTheme.Spacing.md)
-
-                                takePickerRow(
-                                    label: "After",
-                                    selection: Binding(
-                                        get: { latestTake?.id ?? takes[takes.count - 1].id },
-                                        set: { latestTakeID = $0; exportedURL = nil }
-                                    )
-                                )
-                            }
-                            .background(
-                                RoundedRectangle(cornerRadius: TempoTheme.Radius.md, style: .continuous)
-                                    .fill(TempoTheme.surface)
-                            )
-                        } else {
-                            Text("Record at least 2 Clean Takes on this piece to render a vertical Day 1 vs. Day N video.")
-                                .font(TempoType.secondary)
-                                .foregroundStyle(TempoTheme.textSecondary)
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal, TempoTheme.Spacing.md)
-                        }
-
-                        // Watermark removal hint for free tier
-                        if entitlement.shouldWatermarkExports {
-                            Button {
-                                HapticsManager.tap()
-                                showingProSheet = true
-                            } label: {
-                                HStack {
-                                    Text("Remove TempoCam watermark")
-                                        .font(TempoType.secondary)
-                                        .foregroundStyle(TempoTheme.textPrimary)
-                                    Spacer()
-                                    Text("Pro")
-                                        .font(TempoType.caption.weight(.semibold))
-                                        .foregroundStyle(TempoTheme.accent)
-                                    Image(systemName: "chevron.right")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(TempoTheme.textTertiary)
-                                }
-                                .padding(.horizontal, TempoTheme.Spacing.md)
-                                .padding(.vertical, 12)
-                                .background(
-                                    RoundedRectangle(cornerRadius: TempoTheme.Radius.md, style: .continuous)
-                                        .fill(TempoTheme.surface)
-                                )
-                            }
-                            .buttonStyle(.plain)
-                        }
-
-                        // Export Actions
+                        // Primary CTA right below preview (zero scrolling required)
                         VStack(spacing: 10) {
-                            Button {
-                                Task { await runExport(for: piece) }
-                            } label: {
-                                HStack(spacing: 8) {
-                                    if isExporting {
-                                        ProgressView()
-                                            .tint(.white)
-                                    } else {
-                                        Image(systemName: "square.and.arrow.up")
-                                            .font(.subheadline.weight(.semibold))
-                                    }
-                                    Text(isExporting ? "Rendering 9:16 Reel…" : "Export 9:16 Reel")
-                                        .font(TempoType.rowTitle)
-                                }
-                                .foregroundStyle(.white)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 50)
-                                .background(
-                                    RoundedRectangle(cornerRadius: TempoTheme.Radius.md, style: .continuous)
-                                        .fill(canExportVideo ? TempoTheme.accent : TempoTheme.textTertiary.opacity(0.4))
-                                )
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(!canExportVideo || isExporting)
-
                             if let exportedURL {
                                 HStack(spacing: 10) {
                                     Button {
                                         Task { await saveExportToPhotos(exportedURL) }
                                     } label: {
                                         Label("Save to Photos", systemImage: "photo")
-                                            .font(TempoType.rowTitle)
-                                            .foregroundStyle(TempoTheme.textPrimary)
+                                            .font(TempoType.rowTitle.weight(.semibold))
+                                            .foregroundStyle(.white)
                                             .frame(maxWidth: .infinity)
-                                            .frame(height: 46)
+                                            .frame(height: 50)
                                             .background(
                                                 RoundedRectangle(cornerRadius: TempoTheme.Radius.md, style: .continuous)
-                                                    .fill(TempoTheme.surface)
+                                                    .fill(TempoTheme.accent)
                                             )
                                     }
                                     .buttonStyle(.plain)
 
                                     ShareLink(item: exportedURL) {
-                                        Label("Share", systemImage: "paperplane")
+                                        Label("Share", systemImage: "square.and.arrow.up")
                                             .font(TempoType.rowTitle)
                                             .foregroundStyle(TempoTheme.textPrimary)
-                                            .frame(maxWidth: .infinity)
-                                            .frame(height: 46)
+                                            .frame(width: 112, height: 50)
                                             .background(
                                                 RoundedRectangle(cornerRadius: TempoTheme.Radius.md, style: .continuous)
                                                     .fill(TempoTheme.surface)
                                             )
                                     }
                                 }
+                            } else {
+                                Button {
+                                    Task { await runExport(for: piece) }
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        if isExporting {
+                                            ProgressView().tint(.white)
+                                        }
+                                        Text(isExporting ? "Creating Reel…" : "Export Reel")
+                                            .font(TempoType.rowTitle.weight(.semibold))
+                                    }
+                                    .foregroundStyle(.white)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 50)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: TempoTheme.Radius.md, style: .continuous)
+                                            .fill(canExportVideo ? TempoTheme.accent : TempoTheme.textTertiary.opacity(0.4))
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(!canExportVideo || isExporting)
+                            }
+
+                            // Quiet secondary links (only shown when relevant)
+                            HStack(spacing: 16) {
+                                if takes.count > 2 {
+                                    Button("Choose clips") {
+                                        showingClipPicker = true
+                                    }
+                                    .font(TempoType.caption.weight(.medium))
+                                    .foregroundStyle(TempoTheme.textSecondary)
+                                }
+
+                                if entitlement.shouldWatermarkExports {
+                                    Button("Remove watermark") {
+                                        showingProSheet = true
+                                    }
+                                    .font(TempoType.caption.weight(.medium))
+                                    .foregroundStyle(TempoTheme.textSecondary)
+                                }
+                            }
+                            .padding(.top, 2)
+
+                            if !canExportVideo {
+                                Text("Record at least 2 clips on this song to export a Day 1 vs. Today reel.")
+                                    .font(TempoType.caption)
+                                    .foregroundStyle(TempoTheme.textSecondary)
+                                    .multilineTextAlignment(.center)
                             }
 
                             if let statusBanner {
@@ -256,39 +218,36 @@ struct ReelStudioView: View {
                         ContentUnavailableView(
                             "No Reels Yet",
                             systemImage: "film.stack",
-                            description: Text("Add a piece and record Day 1 and later Clean Takes to compare them side-by-side.")
+                            description: Text("Record Day 1 and a later clip to see them side-by-side.")
                         )
-                        .padding(.top, 48)
+                        .padding(.top, 60)
                     }
                 }
                 .padding(.horizontal, TempoTheme.Spacing.md)
-                .padding(.vertical, TempoTheme.Spacing.md)
+                .padding(.top, 4)
+                .padding(.bottom, TempoTheme.Spacing.xl)
             }
             .background(TempoTheme.canvas)
             .navigationTitle("Reels")
             .navigationBarTitleDisplayMode(.large)
+            .sheet(isPresented: $showingClipPicker) {
+                ClipSelectionSheet(
+                    takes: takes,
+                    firstTakeID: Binding(
+                        get: { firstTake?.id ?? takes.first?.id ?? UUID() },
+                        set: { firstTakeID = $0; exportedURL = nil }
+                    ),
+                    latestTakeID: Binding(
+                        get: { latestTake?.id ?? takes.last?.id ?? UUID() },
+                        set: { latestTakeID = $0; exportedURL = nil }
+                    )
+                )
+                .presentationDetents([.fraction(0.35)])
+            }
             .sheet(isPresented: $showingProSheet) {
-                TempoCamProSheet(reason: "Export clean, watermark-free Day 1 vs. Day N reels.")
+                TempoCamProSheet(reason: "Export clean, watermark-free Day 1 vs. Today reels.")
             }
         }
-    }
-
-    private func takePickerRow(label: String, selection: Binding<UUID>) -> some View {
-        HStack {
-            Text(label)
-                .font(TempoType.secondary)
-                .foregroundStyle(TempoTheme.textSecondary)
-            Spacer()
-            Picker(label, selection: selection) {
-                ForEach(takes) { take in
-                    Text("Day \(take.dayNumber) · \(take.bpm) BPM").tag(take.id)
-                }
-            }
-            .pickerStyle(.menu)
-            .tint(TempoTheme.textPrimary)
-        }
-        .padding(.horizontal, TempoTheme.Spacing.md)
-        .padding(.vertical, 10)
     }
 
     private func runExport(for piece: PracticePiece) async {
@@ -315,7 +274,7 @@ struct ReelStudioView: View {
         do {
             let url = try await SplitReelExporter.exportReel(config: config)
             exportedURL = url
-            statusBanner = "9:16 reel ready to save or share."
+            statusBanner = "Reel ready."
             HapticsManager.clapMarked()
         } catch {
             errorMessage = error.localizedDescription
@@ -334,6 +293,40 @@ struct ReelStudioView: View {
     }
 }
 
+private struct ClipSelectionSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let takes: [PracticeTake]
+    @Binding var firstTakeID: UUID
+    @Binding var latestTakeID: UUID
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Picker("Before", selection: $firstTakeID) {
+                    ForEach(takes) { take in
+                        Text("Day \(take.dayNumber) · \(take.recordedAt.formatted(.dateTime.month(.abbreviated).day()))")
+                            .tag(take.id)
+                    }
+                }
+                Picker("After", selection: $latestTakeID) {
+                    ForEach(takes) { take in
+                        Text("Day \(take.dayNumber) · \(take.recordedAt.formatted(.dateTime.month(.abbreviated).day()))")
+                            .tag(take.id)
+                    }
+                }
+            }
+            .navigationTitle("Choose Clips")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }
+                        .fontWeight(.semibold)
+                }
+            }
+        }
+    }
+}
+
 private struct ReelFramePreview: View {
     let piece: PracticePiece
     let firstTake: PracticeTake?
@@ -345,22 +338,20 @@ private struct ReelFramePreview: View {
         ZStack {
             TempoTheme.viewfinderBlack
 
-            // Split or Stacked visual panes
             if layout == .sideBySide {
                 HStack(spacing: 1) {
-                    slotPane(take: firstTake, tint: Color(red: 0.14, green: 0.13, blue: 0.15), fallbackDay: 1, fallbackBPM: piece.startingBPM)
-                    slotPane(take: latestTake, tint: Color(red: 0.10, green: 0.12, blue: 0.13), fallbackDay: piece.dayCountSinceStart, fallbackBPM: piece.currentBPM)
+                    slotPane(take: firstTake, tint: Color(red: 0.14, green: 0.13, blue: 0.15), fallbackDay: 1)
+                    slotPane(take: latestTake, tint: Color(red: 0.10, green: 0.12, blue: 0.13), fallbackDay: piece.dayCountSinceStart)
                 }
             } else {
                 VStack(spacing: 1) {
-                    slotPane(take: firstTake, tint: Color(red: 0.14, green: 0.13, blue: 0.15), fallbackDay: 1, fallbackBPM: piece.startingBPM)
-                    slotPane(take: latestTake, tint: Color(red: 0.10, green: 0.12, blue: 0.13), fallbackDay: piece.dayCountSinceStart, fallbackBPM: piece.currentBPM)
+                    slotPane(take: firstTake, tint: Color(red: 0.14, green: 0.13, blue: 0.15), fallbackDay: 1)
+                    slotPane(take: latestTake, tint: Color(red: 0.10, green: 0.12, blue: 0.13), fallbackDay: piece.dayCountSinceStart)
                 }
             }
 
-            // Editorial dark-glass HUD burn-in preview
             VStack {
-                VStack(spacing: 3) {
+                VStack(spacing: 2) {
                     Text(piece.title)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(TempoTheme.viewfinderInk)
@@ -368,18 +359,16 @@ private struct ReelFramePreview: View {
 
                     let d1 = firstTake?.dayNumber ?? 1
                     let d2 = latestTake?.dayNumber ?? piece.dayCountSinceStart
-                    let b1 = firstTake?.bpm ?? piece.startingBPM
-                    let b2 = latestTake?.bpm ?? piece.currentBPM
-                    Text("Day \(d1) (\(b1) BPM) → Day \(d2) (\(b2) BPM)")
+                    Text("Day \(d1) → Day \(d2)")
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(TempoTheme.viewfinderMuted)
                 }
-                .padding(.top, 18)
+                .padding(.top, 16)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity)
                 .background(
-                    LinearGradient(colors: [Color.black.opacity(0.75), Color.clear], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 82),
+                    LinearGradient(colors: [Color.black.opacity(0.72), Color.clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 76),
                     alignment: .top
                 )
 
@@ -387,13 +376,13 @@ private struct ReelFramePreview: View {
 
                 VStack(spacing: 8) {
                     HStack {
-                        dayBadge(day: firstTake?.dayNumber ?? 1, bpm: firstTake?.bpm ?? piece.startingBPM)
+                        dayBadge(day: firstTake?.dayNumber ?? 1)
                         Spacer()
-                        dayBadge(day: latestTake?.dayNumber ?? piece.dayCountSinceStart, bpm: latestTake?.bpm ?? piece.currentBPM)
+                        dayBadge(day: latestTake?.dayNumber ?? piece.dayCountSinceStart)
                     }
 
                     HStack {
-                        Text("\(PracticeStatsCalculator.formatDurationShort(piece.totalActiveSeconds)) active")
+                        Text("\(PracticeStatsCalculator.formatDurationShort(piece.totalActiveSeconds)) practiced")
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(TempoTheme.viewfinderMuted)
                         Spacer()
@@ -405,19 +394,18 @@ private struct ReelFramePreview: View {
                     }
                 }
                 .padding(.horizontal, 12)
-                .padding(.bottom, 14)
+                .padding(.bottom, 12)
                 .background(
-                    LinearGradient(colors: [Color.clear, Color.black.opacity(0.8)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 92),
+                    LinearGradient(colors: [Color.clear, Color.black.opacity(0.78)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 86),
                     alignment: .bottom
                 )
             }
         }
-        .aspectRatio(9.0 / 16.0, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: TempoTheme.Radius.lg, style: .continuous))
     }
 
-    private func slotPane(take: PracticeTake?, tint: Color, fallbackDay: Int, fallbackBPM: Int) -> some View {
+    private func slotPane(take: PracticeTake?, tint: Color, fallbackDay: Int) -> some View {
         tint
             .overlay {
                 if let image = GhostFrameStore.loadImage(at: take?.thumbnailURL) {
@@ -438,8 +426,8 @@ private struct ReelFramePreview: View {
             .clipped()
     }
 
-    private func dayBadge(day: Int, bpm: Int) -> some View {
-        Text("Day \(day) · \(bpm)")
+    private func dayBadge(day: Int) -> some View {
+        Text("Day \(day)")
             .font(.caption2.weight(.semibold).monospacedDigit())
             .foregroundStyle(TempoTheme.viewfinderInk)
             .padding(.horizontal, 8)
