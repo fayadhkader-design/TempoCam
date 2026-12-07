@@ -35,17 +35,30 @@ private struct RootContainerView: View {
     let entitlement: ProEntitlementManager
 
     @State private var demoCameraPiece: PracticePiece?
-    @State private var initialTab: TempoTab = .studio
+    @State private var selectedTab: TempoTab
     @State private var showingDemoPaywall = false
 
     private var launchArgs: [String] {
         ProcessInfo.processInfo.arguments
     }
 
+    init(hasCompletedOnboarding: Binding<Bool>, entitlement: ProEntitlementManager) {
+        self._hasCompletedOnboarding = hasCompletedOnboarding
+        self.entitlement = entitlement
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-openReels") {
+            _selectedTab = State(initialValue: .reels)
+        } else if args.contains("-openSettings") {
+            _selectedTab = State(initialValue: .settings)
+        } else {
+            _selectedTab = State(initialValue: .studio)
+        }
+    }
+
     var body: some View {
         Group {
             if hasCompletedOnboarding || launchArgs.contains("-skipOnboarding") {
-                RootTabView(initialTab: initialTab)
+                RootTabView(selectedTab: $selectedTab)
             } else {
                 OnboardingView(hasCompletedOnboarding: $hasCompletedOnboarding)
             }
@@ -66,11 +79,6 @@ private struct RootContainerView: View {
     private func handleLaunchArguments() async {
         if launchArgs.contains("-seedDemo") {
             await SampleStudioSeeder.seedIfNeeded(into: modelContext, force: false)
-        }
-        if launchArgs.contains("-openReels") {
-            initialTab = .reels
-        } else if launchArgs.contains("-openSettings") {
-            initialTab = .settings
         }
         if launchArgs.contains("-openPaywall") {
             showingDemoPaywall = true

@@ -8,11 +8,7 @@ enum TempoTab: Hashable {
 }
 
 struct RootTabView: View {
-    @State private var selectedTab: TempoTab = .studio
-
-    init(initialTab: TempoTab = .studio) {
-        _selectedTab = State(initialValue: initialTab)
-    }
+    @Binding var selectedTab: TempoTab
 
     var body: some View {
         TabView(selection: $selectedTab) {
