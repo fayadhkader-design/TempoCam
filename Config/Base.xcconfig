@@ -5,6 +5,7 @@
 // Keep DEVELOPMENT_TEAM strictly in gitignored Config/Secrets.xcconfig.
 
 APP_BUNDLE_ID = com.fayadhkader.tempocam
+APP_GROUP_ID = group.$(APP_BUNDLE_ID)
 DEVELOPMENT_TEAM =
 
 // Marketing & Build Versions
