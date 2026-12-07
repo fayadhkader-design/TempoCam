@@ -60,6 +60,7 @@
 		21AEFD940B78C5B36E73E3FE /* Secrets.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text; name = "Secrets.xcconfig.example"; path = "Config/Secrets.xcconfig.example"; sourceTree = SOURCE_ROOT; };
 		6D693E0FFF8AA9931D983AE7 /* DESIGN.md */ = {isa = PBXFileReference; lastKnownFileType = text; name = "DESIGN.md"; path = "DESIGN.md"; sourceTree = SOURCE_ROOT; };
 		877F13621333D579379F33E3 /* PRODUCT.md */ = {isa = PBXFileReference; lastKnownFileType = text; name = "PRODUCT.md"; path = "PRODUCT.md"; sourceTree = SOURCE_ROOT; };
+		B66BCDC810D3FCEA23D284EF /* README.md */ = {isa = PBXFileReference; lastKnownFileType = text; name = "README.md"; path = "README.md"; sourceTree = SOURCE_ROOT; };
 		7B1629EC0BA93DE06111A1C7 /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RootTabView.swift"; path = "TempoCam/App/RootTabView.swift"; sourceTree = SOURCE_ROOT; };
 		D55FC9637EF64C8F310CE7FE /* TempoCamApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TempoCamApp.swift"; path = "TempoCam/App/TempoCamApp.swift"; sourceTree = SOURCE_ROOT; };
 		1CC8F954A1077D63D24A7BBD /* PitchTapeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PitchTapeView.swift"; path = "TempoCam/Components/PitchTapeView.swift"; sourceTree = SOURCE_ROOT; };
@@ -129,6 +130,7 @@
 				1BBDE91A5F14860178819905 /* TempoCamTests */,
 				6D693E0FFF8AA9931D983AE7 /* DESIGN.md */,
 				877F13621333D579379F33E3 /* PRODUCT.md */,
+				B66BCDC810D3FCEA23D284EF /* README.md */,
 				5151B46607EBC8890D8DFCC2 /* Products */,
 			);
 			sourceTree = "<group>";
