@@ -3,6 +3,7 @@ import Foundation
 enum AppConstants {
     static let appName = "TempoCam"
     static let bundleIdentifier = Bundle.main.bundleIdentifier ?? "com.fayadhkader.tempocam"
+    static let cloudKitContainerID = "iCloud.com.fayadhkader.tempocam"
 
     enum StoreKit {
         static let annualProductID = "tempocam_pro_annual"
