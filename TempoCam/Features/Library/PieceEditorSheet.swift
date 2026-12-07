@@ -13,6 +13,7 @@ struct PieceEditorSheet: View {
     @State private var currentBPM: Int
     @State private var targetBPM: Int
     @State private var lyricsOrNotes: String
+    @State private var showMoreOptions: Bool
 
     init(existingPiece: PracticePiece? = nil) {
         self.existingPiece = existingPiece
@@ -22,6 +23,7 @@ struct PieceEditorSheet: View {
         _currentBPM = State(initialValue: existingPiece?.currentBPM ?? AppConstants.Audio.defaultBPM)
         _targetBPM = State(initialValue: existingPiece?.targetBPM ?? 120)
         _lyricsOrNotes = State(initialValue: existingPiece?.lyricsOrNotes ?? "")
+        _showMoreOptions = State(initialValue: existingPiece != nil)
     }
 
     private var canSave: Bool {
@@ -31,11 +33,8 @@ struct PieceEditorSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Piece") {
+                Section {
                     TextField("Song or piece name", text: $title)
-                        .font(TempoType.body)
-
-                    TextField("Artist or composer (optional)", text: $artist)
                         .font(TempoType.body)
 
                     Picker("Instrument", selection: $instrument) {
@@ -46,39 +45,36 @@ struct PieceEditorSheet: View {
                     }
                 }
 
-                Section("Tempo") {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Starting pace")
-                            .font(TempoType.caption)
-                            .foregroundStyle(TempoTheme.textSecondary)
-                        TactileBPMDial(bpm: $currentBPM)
-                    }
-                    .padding(.vertical, 4)
-
-                    Stepper(value: $targetBPM, in: AppConstants.Audio.minBPM...AppConstants.Audio.maxBPM, step: 4) {
-                        HStack {
-                            Text("Target tempo")
-                            Spacer()
-                            Text("\(targetBPM) BPM")
-                                .font(TempoType.metricCompact)
-                                .foregroundStyle(TempoTheme.textSecondary)
-                        }
-                    }
-                }
-
                 Section {
-                    TextEditor(text: $lyricsOrNotes)
-                        .font(TempoType.body)
-                        .frame(minHeight: 110)
-                } header: {
-                    Text("Lyrics or chord cues")
-                } footer: {
-                    Text("Shown as a scrolling teleprompter inside Singing Mode.")
+                    DisclosureGroup("Tempo, artist & lyrics", isExpanded: $showMoreOptions) {
+                        TextField("Artist (optional)", text: $artist)
+                            .font(TempoType.body)
+
+                        Stepper(value: $currentBPM, in: AppConstants.Audio.minBPM...AppConstants.Audio.maxBPM, step: 2) {
+                            HStack {
+                                Text("Tempo")
+                                Spacer()
+                                Text("\(currentBPM) BPM")
+                                    .font(TempoType.metricCompact)
+                                    .foregroundStyle(TempoTheme.textSecondary)
+                            }
+                        }
+
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Lyrics or notes")
+                                .font(TempoType.caption)
+                                .foregroundStyle(TempoTheme.textSecondary)
+                            TextEditor(text: $lyricsOrNotes)
+                                .font(TempoType.body)
+                                .frame(minHeight: 96)
+                        }
+                        .padding(.vertical, 4)
+                    }
                 }
             }
             .scrollContentBackground(.hidden)
             .background(TempoTheme.canvas)
-            .navigationTitle(existingPiece == nil ? "New Piece" : "Edit Piece")
+            .navigationTitle(existingPiece == nil ? "New Song" : "Edit Song")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -106,7 +102,7 @@ struct PieceEditorSheet: View {
             existing.artistOrComposer = trimmedArtist
             existing.instrument = instrument
             existing.currentBPM = currentBPM
-            existing.targetBPM = targetBPM
+            existing.targetBPM = max(currentBPM, targetBPM)
             existing.lyricsOrNotes = trimmedLyrics
         } else {
             let piece = PracticePiece(
@@ -115,7 +111,7 @@ struct PieceEditorSheet: View {
                 instrument: instrument,
                 startingBPM: currentBPM,
                 currentBPM: currentBPM,
-                targetBPM: targetBPM,
+                targetBPM: min(AppConstants.Audio.maxBPM, currentBPM + 16),
                 lyricsOrNotes: trimmedLyrics
             )
             modelContext.insert(piece)
