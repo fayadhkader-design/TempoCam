@@ -139,7 +139,7 @@ enum MontageReelExporter {
         guard let compVideo = composition.addMutableTrack(withMediaType: .video, preferredTrackID: 1) else {
             throw SplitReelExportError.missingVideoTrack
         }
-        let compAudio = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: 2)
+        var compAudio: AVMutableCompositionTrack?
 
         var cursor: CMTime = .zero
         var instructions: [MontageSegmentInstruction] = []
@@ -150,21 +150,30 @@ enum MontageReelExporter {
                 continue
             }
 
-            let fullDur = try await asset.load(.duration)
+            let assetDur = try await asset.load(.duration)
+            let trackRange = try await srcVideo.load(.timeRange)
+            let fullDur = CMTimeMinimum(assetDur, trackRange.duration)
             let desired = CMTime(seconds: config.secondsPerClip, preferredTimescale: 600)
             let sliceDur = CMTimeMinimum(fullDur, desired)
             guard sliceDur.seconds > 0.25 else { continue }
 
-            // Capture middle-to-start highlight slice cleanly
+            // Capture middle-to-start highlight slice cleanly within track bounds
             let maxStart = CMTimeSubtract(fullDur, sliceDur)
-            let startOffset = maxStart.seconds > 1.0
-                ? CMTime(seconds: min(0.8, maxStart.seconds / 2.0), preferredTimescale: 600)
-                : .zero
+            let offsetSeconds = maxStart.seconds > 0.4 ? min(0.8, maxStart.seconds / 2.0) : 0.0
+            let startOffset = CMTimeAdd(trackRange.start, CMTime(seconds: offsetSeconds, preferredTimescale: 600))
             let srcRange = CMTimeRange(start: startOffset, duration: sliceDur)
 
-            try compVideo.insertTimeRange(srcRange, of: srcVideo, at: cursor)
-            if let compAudio, let srcAudio = try? await asset.loadTracks(withMediaType: .audio).first {
-                try? compAudio.insertTimeRange(srcRange, of: srcAudio, at: cursor)
+            let segStart = cursor
+            try compVideo.insertTimeRange(srcRange, of: srcVideo, at: segStart)
+            let segEnd = compVideo.timeRange.end
+            let actualDur = CMTimeSubtract(segEnd, segStart)
+            guard actualDur.seconds > 0.05 else { continue }
+
+            if let srcAudio = try? await asset.loadTracks(withMediaType: .audio).first {
+                if compAudio == nil {
+                    compAudio = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: 2)
+                }
+                try? compAudio?.insertTimeRange(srcRange, of: srcAudio, at: segStart)
             }
 
             let prefTransform = try await srcVideo.load(.preferredTransform)
@@ -179,14 +188,14 @@ enum MontageReelExporter {
             )
 
             let instr = MontageSegmentInstruction(
-                timeRange: CMTimeRange(start: cursor, duration: sliceDur),
+                timeRange: CMTimeRange(start: segStart, duration: actualDur),
                 trackID: compVideo.trackID,
                 preferredTransform: prefTransform,
                 renderSize: renderSize,
                 overlayImage: overlay
             )
             instructions.append(instr)
-            cursor = CMTimeAdd(cursor, sliceDur)
+            cursor = segEnd
         }
 
         guard !instructions.isEmpty else {

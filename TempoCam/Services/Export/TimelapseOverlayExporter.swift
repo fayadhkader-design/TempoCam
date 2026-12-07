@@ -109,25 +109,27 @@ enum TimelapseOverlayExporter {
             throw SplitReelExportError.missingVideoTrack
         }
 
-        let duration = try await asset.load(.duration)
-        let timeRange = CMTimeRange(start: .zero, duration: max(duration, CMTime(seconds: 1, preferredTimescale: 600)))
+        let assetDuration = try await asset.load(.duration)
+        let trackRange = try await srcVideo.load(.timeRange)
+        let clampedDuration = CMTimeMinimum(assetDuration, trackRange.duration)
+        let srcRange = CMTimeRange(start: trackRange.start, duration: clampedDuration)
 
         let composition = AVMutableComposition()
         guard let compVideo = composition.addMutableTrack(withMediaType: .video, preferredTrackID: 1) else {
             throw SplitReelExportError.missingVideoTrack
         }
-        try compVideo.insertTimeRange(timeRange, of: srcVideo, at: .zero)
+        try compVideo.insertTimeRange(srcRange, of: srcVideo, at: .zero)
 
         if let srcAudio = try? await asset.loadTracks(withMediaType: .audio).first,
            let compAudio = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
-            try? compAudio.insertTimeRange(timeRange, of: srcAudio, at: .zero)
+            try? compAudio.insertTimeRange(srcRange, of: srcAudio, at: .zero)
         }
 
         let prefTransform = try await srcVideo.load(.preferredTransform)
         let overlayCI = await renderOverlay(config: config)
 
         let instruction = SingleVideoHUDInstruction(
-            timeRange: timeRange,
+            timeRange: compVideo.timeRange,
             trackID: compVideo.trackID,
             preferredTransform: prefTransform,
             renderSize: renderSize,
