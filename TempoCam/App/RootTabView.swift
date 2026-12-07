@@ -14,7 +14,7 @@ struct RootTabView: View {
         TabView(selection: $selectedTab) {
             RepertoireView()
                 .tabItem {
-                    Label("Studio", systemImage: "record.circle")
+                    Label("Practice", systemImage: "record.circle")
                 }
                 .tag(TempoTab.studio)
 
