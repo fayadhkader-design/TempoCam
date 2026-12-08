@@ -160,11 +160,16 @@ struct StudioCameraView: View {
             audioEngine.bpm = newBPM
         }
         .onChange(of: scenePhase) { _, newPhase in
-            if newPhase != .active && cameraEngine.isRecording {
-                Task { await stopSessionAndPresentSummary() }
+            if newPhase == .background && cameraEngine.isRecording {
+                let bgTaskID = UIApplication.shared.beginBackgroundTask(withName: "FinalizePracticeRecording") {}
+                Task {
+                    await stopSessionAndPresentSummary()
+                    UIApplication.shared.endBackgroundTask(bgTaskID)
+                }
             }
         }
         .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
             sessionClockTask?.cancel()
             audioEngine.stop()
             cameraEngine.teardown()
@@ -437,6 +442,7 @@ struct StudioCameraView: View {
     // MARK: - Recording Lifecycle
 
     private func startSession(clapTriggered: Bool) {
+        UIApplication.shared.isIdleTimerDisabled = true
         elapsedSeconds = 0
         activeSeconds = 0
         wasCurrentTakeClapTriggered = clapTriggered
@@ -487,6 +493,7 @@ struct StudioCameraView: View {
     }
 
     private func stopSessionAndPresentSummary() async {
+        UIApplication.shared.isIdleTimerDisabled = false
         sessionClockTask?.cancel()
         sessionClockTask = nil
 
