@@ -35,6 +35,7 @@
 		20C3FFE6894F8A969BDE8BCF /* ActivePlayingGate.swift */ = {isa = PBXBuildFile; fileRef = CCB5C589D5DB5CF153514C5D /* ActivePlayingGate.swift */; };
 		B297C7D9B2AF19CC9AAF850F /* PitchDetector.swift */ = {isa = PBXBuildFile; fileRef = 073814D29ECAFB69B5B5FC64 /* PitchDetector.swift */; };
 		954702849564C17E2F5DD006 /* StudioAudioEngine.swift */ = {isa = PBXBuildFile; fileRef = AF0413D82F31A7EDD17F061D /* StudioAudioEngine.swift */; };
+		D4FF5FE6ED4B5F3BFF7EBF7F /* CameraPresets.swift */ = {isa = PBXBuildFile; fileRef = 050D15713CACC8483528D9EC /* CameraPresets.swift */; };
 		54D29131DF3FDDC6576AA27E /* GhostFrameStore.swift */ = {isa = PBXBuildFile; fileRef = 8B06F0025F2ABD899F7FE407 /* GhostFrameStore.swift */; };
 		4806C6AD611ED8C5282C8515 /* StudioCameraEngine.swift */ = {isa = PBXBuildFile; fileRef = 5D375225E42C516A389BD2E5 /* StudioCameraEngine.swift */; };
 		5A4BC1BC979F0CC1E71D60EE /* MontageReelExporter.swift */ = {isa = PBXBuildFile; fileRef = 0F87C90C53FFD0E1B1FEECC2 /* MontageReelExporter.swift */; };
@@ -42,7 +43,10 @@
 		E75D187F8F270A323BF1DDF5 /* StoryStickerRenderer.swift */ = {isa = PBXBuildFile; fileRef = C0F701280B9145945E12FF10 /* StoryStickerRenderer.swift */; };
 		00B3A9AA569C8C0EA4B7AF09 /* TimelapseOverlayExporter.swift */ = {isa = PBXBuildFile; fileRef = A91C93E2332B217F402A6A3C /* TimelapseOverlayExporter.swift */; };
 		35DD82C6567DD267EF3D19C9 /* CloudKitGroupService.swift */ = {isa = PBXBuildFile; fileRef = 6080D3204F40B261306EEC17 /* CloudKitGroupService.swift */; };
+		5F50925F2E8FA6E7ECC976DA /* GroupVideoCompressor.swift */ = {isa = PBXBuildFile; fileRef = D57C24D236409C5C85F1C181 /* GroupVideoCompressor.swift */; };
+		20BA34CF97D8DB81016C2BE3 /* PracticeReminderManager.swift */ = {isa = PBXBuildFile; fileRef = DDB5501ACF4545236CBC1864 /* PracticeReminderManager.swift */; };
 		5E4C2A6611FBD908A82A13A4 /* SampleStudioSeeder.swift */ = {isa = PBXBuildFile; fileRef = 1D9285AA59D09973EDD59FC8 /* SampleStudioSeeder.swift */; };
+		3FE557CD4662564C2963685E /* MediaStorageManager.swift */ = {isa = PBXBuildFile; fileRef = F25BCECAB99512E4F9C5CFC6 /* MediaStorageManager.swift */; };
 		C7761C125FF303835119D171 /* ProEntitlementManager.swift */ = {isa = PBXBuildFile; fileRef = A27674030AD7F5CEAF46FC2F /* ProEntitlementManager.swift */; };
 		A99D0670FFD4627FC5CE089F /* Assets.xcassets */ = {isa = PBXBuildFile; fileRef = 826636EABF37C2E4C52F2F5E /* Assets.xcassets */; };
 		4ADAF98EB7169345C0D8214A /* PrivacyInfo.xcprivacy */ = {isa = PBXBuildFile; fileRef = 93C41CCC59FEEB89D0868D07 /* PrivacyInfo.xcprivacy */; };
@@ -51,9 +55,12 @@
 		68F70D81E62058A93D92D70B /* TempoCamWidget.swift */ = {isa = PBXBuildFile; fileRef = D8381B0B12F781315B902B13 /* TempoCamWidget.swift */; };
 		B04905338B3C8FDD352D5B0E /* PrivacyInfo.xcprivacy */ = {isa = PBXBuildFile; fileRef = 94AF628E096C03482915387D /* PrivacyInfo.xcprivacy */; };
 		00F093A76AEFEA34E7ED69DE /* ActivePlayingGateTests.swift */ = {isa = PBXBuildFile; fileRef = 59B3DFFD1884FA37050E1DCE /* ActivePlayingGateTests.swift */; };
+		17724402489092E1FE871D3F /* CameraPresetsTests.swift */ = {isa = PBXBuildFile; fileRef = D11F2FC7FE50D7C2D95A5EDB /* CameraPresetsTests.swift */; };
 		3DC4D213A743AE1BB970E9B8 /* CloudKitGroupModelsTests.swift */ = {isa = PBXBuildFile; fileRef = 416784EA06FFAA27F4DC9335 /* CloudKitGroupModelsTests.swift */; };
+		E1B7FF64B3DAFBB087D8ECFC /* MediaStorageManagerTests.swift */ = {isa = PBXBuildFile; fileRef = E346F5D9C222D5B6950992AC /* MediaStorageManagerTests.swift */; };
 		C6B582522D4F77A2F32ED84E /* MontageReelExporterTests.swift */ = {isa = PBXBuildFile; fileRef = 725A6F4F9194563694B65531 /* MontageReelExporterTests.swift */; };
 		2413E2ECF262ECA52DBAFA2A /* PitchDetectorTests.swift */ = {isa = PBXBuildFile; fileRef = 9D467559E4D15BD824BCE128 /* PitchDetectorTests.swift */; };
+		F905E4918C5195F7AC01A177 /* PracticeReminderTests.swift */ = {isa = PBXBuildFile; fileRef = E0101F9B5EBFCF72C538BF19 /* PracticeReminderTests.swift */; };
 		5B6BBDAF990508EE00EAE987 /* PracticeStatsCalculatorTests.swift */ = {isa = PBXBuildFile; fileRef = 30B10FB29C3FE7248E186DBB /* PracticeStatsCalculatorTests.swift */; };
 		B08F80473E5ED705F03B0203 /* ProEntitlementTests.swift */ = {isa = PBXBuildFile; fileRef = 86DE935CB1386162EE376CA7 /* ProEntitlementTests.swift */; };
 		D5DAAF7DA12502DC82C551D2 /* SplitReelExporterTests.swift */ = {isa = PBXBuildFile; fileRef = 1A5378866DDD88D530C28ECE /* SplitReelExporterTests.swift */; };
@@ -96,6 +103,7 @@
 		2FBAED0778F4427EB6D19A4E /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = "Base.xcconfig"; path = "Config/Base.xcconfig"; sourceTree = SOURCE_ROOT; };
 		21AEFD940B78C5B36E73E3FE /* Secrets.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text; name = "Secrets.xcconfig.example"; path = "Config/Secrets.xcconfig.example"; sourceTree = SOURCE_ROOT; };
 		6D693E0FFF8AA9931D983AE7 /* DESIGN.md */ = {isa = PBXFileReference; lastKnownFileType = text; name = "DESIGN.md"; path = "DESIGN.md"; sourceTree = SOURCE_ROOT; };
+		8B326576ED6E7421824E567C /* PRIVACY.md */ = {isa = PBXFileReference; lastKnownFileType = text; name = "PRIVACY.md"; path = "PRIVACY.md"; sourceTree = SOURCE_ROOT; };
 		877F13621333D579379F33E3 /* PRODUCT.md */ = {isa = PBXFileReference; lastKnownFileType = text; name = "PRODUCT.md"; path = "PRODUCT.md"; sourceTree = SOURCE_ROOT; };
 		B66BCDC810D3FCEA23D284EF /* README.md */ = {isa = PBXFileReference; lastKnownFileType = text; name = "README.md"; path = "README.md"; sourceTree = SOURCE_ROOT; };
 		9EC33CF6FC789135912E4849 /* WidgetSnapshotStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WidgetSnapshotStore.swift"; path = "Shared/WidgetSnapshotStore.swift"; sourceTree = SOURCE_ROOT; };
@@ -131,6 +139,7 @@
 		CCB5C589D5DB5CF153514C5D /* ActivePlayingGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ActivePlayingGate.swift"; path = "TempoCam/Services/Audio/ActivePlayingGate.swift"; sourceTree = SOURCE_ROOT; };
 		073814D29ECAFB69B5B5FC64 /* PitchDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PitchDetector.swift"; path = "TempoCam/Services/Audio/PitchDetector.swift"; sourceTree = SOURCE_ROOT; };
 		AF0413D82F31A7EDD17F061D /* StudioAudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "StudioAudioEngine.swift"; path = "TempoCam/Services/Audio/StudioAudioEngine.swift"; sourceTree = SOURCE_ROOT; };
+		050D15713CACC8483528D9EC /* CameraPresets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CameraPresets.swift"; path = "TempoCam/Services/Camera/CameraPresets.swift"; sourceTree = SOURCE_ROOT; };
 		8B06F0025F2ABD899F7FE407 /* GhostFrameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GhostFrameStore.swift"; path = "TempoCam/Services/Camera/GhostFrameStore.swift"; sourceTree = SOURCE_ROOT; };
 		5D375225E42C516A389BD2E5 /* StudioCameraEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "StudioCameraEngine.swift"; path = "TempoCam/Services/Camera/StudioCameraEngine.swift"; sourceTree = SOURCE_ROOT; };
 		0F87C90C53FFD0E1B1FEECC2 /* MontageReelExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MontageReelExporter.swift"; path = "TempoCam/Services/Export/MontageReelExporter.swift"; sourceTree = SOURCE_ROOT; };
@@ -138,12 +147,18 @@
 		C0F701280B9145945E12FF10 /* StoryStickerRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "StoryStickerRenderer.swift"; path = "TempoCam/Services/Export/StoryStickerRenderer.swift"; sourceTree = SOURCE_ROOT; };
 		A91C93E2332B217F402A6A3C /* TimelapseOverlayExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TimelapseOverlayExporter.swift"; path = "TempoCam/Services/Export/TimelapseOverlayExporter.swift"; sourceTree = SOURCE_ROOT; };
 		6080D3204F40B261306EEC17 /* CloudKitGroupService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CloudKitGroupService.swift"; path = "TempoCam/Services/Groups/CloudKitGroupService.swift"; sourceTree = SOURCE_ROOT; };
+		D57C24D236409C5C85F1C181 /* GroupVideoCompressor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GroupVideoCompressor.swift"; path = "TempoCam/Services/Groups/GroupVideoCompressor.swift"; sourceTree = SOURCE_ROOT; };
+		DDB5501ACF4545236CBC1864 /* PracticeReminderManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PracticeReminderManager.swift"; path = "TempoCam/Services/PracticeReminderManager.swift"; sourceTree = SOURCE_ROOT; };
 		1D9285AA59D09973EDD59FC8 /* SampleStudioSeeder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SampleStudioSeeder.swift"; path = "TempoCam/Services/SampleStudioSeeder.swift"; sourceTree = SOURCE_ROOT; };
+		F25BCECAB99512E4F9C5CFC6 /* MediaStorageManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MediaStorageManager.swift"; path = "TempoCam/Services/Storage/MediaStorageManager.swift"; sourceTree = SOURCE_ROOT; };
 		A27674030AD7F5CEAF46FC2F /* ProEntitlementManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ProEntitlementManager.swift"; path = "TempoCam/Services/StoreKit/ProEntitlementManager.swift"; sourceTree = SOURCE_ROOT; };
 		59B3DFFD1884FA37050E1DCE /* ActivePlayingGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ActivePlayingGateTests.swift"; path = "TempoCamTests/ActivePlayingGateTests.swift"; sourceTree = SOURCE_ROOT; };
+		D11F2FC7FE50D7C2D95A5EDB /* CameraPresetsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CameraPresetsTests.swift"; path = "TempoCamTests/CameraPresetsTests.swift"; sourceTree = SOURCE_ROOT; };
 		416784EA06FFAA27F4DC9335 /* CloudKitGroupModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CloudKitGroupModelsTests.swift"; path = "TempoCamTests/CloudKitGroupModelsTests.swift"; sourceTree = SOURCE_ROOT; };
+		E346F5D9C222D5B6950992AC /* MediaStorageManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MediaStorageManagerTests.swift"; path = "TempoCamTests/MediaStorageManagerTests.swift"; sourceTree = SOURCE_ROOT; };
 		725A6F4F9194563694B65531 /* MontageReelExporterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MontageReelExporterTests.swift"; path = "TempoCamTests/MontageReelExporterTests.swift"; sourceTree = SOURCE_ROOT; };
 		9D467559E4D15BD824BCE128 /* PitchDetectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PitchDetectorTests.swift"; path = "TempoCamTests/PitchDetectorTests.swift"; sourceTree = SOURCE_ROOT; };
+		E0101F9B5EBFCF72C538BF19 /* PracticeReminderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PracticeReminderTests.swift"; path = "TempoCamTests/PracticeReminderTests.swift"; sourceTree = SOURCE_ROOT; };
 		30B10FB29C3FE7248E186DBB /* PracticeStatsCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PracticeStatsCalculatorTests.swift"; path = "TempoCamTests/PracticeStatsCalculatorTests.swift"; sourceTree = SOURCE_ROOT; };
 		86DE935CB1386162EE376CA7 /* ProEntitlementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ProEntitlementTests.swift"; path = "TempoCamTests/ProEntitlementTests.swift"; sourceTree = SOURCE_ROOT; };
 		1A5378866DDD88D530C28ECE /* SplitReelExporterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SplitReelExporterTests.swift"; path = "TempoCamTests/SplitReelExporterTests.swift"; sourceTree = SOURCE_ROOT; };
@@ -192,6 +207,7 @@
 				1BBDE91A5F14860178819905 /* TempoCamTests */,
 				41E46B2D63C742A37DDCE6AB /* TempoCamWidgets */,
 				6D693E0FFF8AA9931D983AE7 /* DESIGN.md */,
+				8B326576ED6E7421824E567C /* PRIVACY.md */,
 				877F13621333D579379F33E3 /* PRODUCT.md */,
 				B66BCDC810D3FCEA23D284EF /* README.md */,
 				5151B46607EBC8890D8DFCC2 /* Products */,
@@ -371,7 +387,9 @@
 				353A07E0EB3A8A7B11DED5C4 /* Camera */,
 				0166EC89D8E761B25B10974B /* Export */,
 				82EFCDDCF2732F05E6B1083A /* Groups */,
+				A65300672325131C7DEE4EB7 /* Storage */,
 				5D73A9398CA20454887CF4F2 /* StoreKit */,
+				DDB5501ACF4545236CBC1864 /* PracticeReminderManager.swift */,
 				1D9285AA59D09973EDD59FC8 /* SampleStudioSeeder.swift */,
 			);
 			name = Services;
@@ -390,6 +408,7 @@
 		353A07E0EB3A8A7B11DED5C4 /* Camera */ = {
 			isa = PBXGroup;
 			children = (
+				050D15713CACC8483528D9EC /* CameraPresets.swift */,
 				8B06F0025F2ABD899F7FE407 /* GhostFrameStore.swift */,
 				5D375225E42C516A389BD2E5 /* StudioCameraEngine.swift */,
 			);
@@ -411,8 +430,17 @@
 			isa = PBXGroup;
 			children = (
 				6080D3204F40B261306EEC17 /* CloudKitGroupService.swift */,
+				D57C24D236409C5C85F1C181 /* GroupVideoCompressor.swift */,
 			);
 			name = Groups;
+			sourceTree = "<group>";
+		};
+		A65300672325131C7DEE4EB7 /* Storage */ = {
+			isa = PBXGroup;
+			children = (
+				F25BCECAB99512E4F9C5CFC6 /* MediaStorageManager.swift */,
+			);
+			name = Storage;
 			sourceTree = "<group>";
 		};
 		5D73A9398CA20454887CF4F2 /* StoreKit */ = {
@@ -427,9 +455,12 @@
 			isa = PBXGroup;
 			children = (
 				59B3DFFD1884FA37050E1DCE /* ActivePlayingGateTests.swift */,
+				D11F2FC7FE50D7C2D95A5EDB /* CameraPresetsTests.swift */,
 				416784EA06FFAA27F4DC9335 /* CloudKitGroupModelsTests.swift */,
+				E346F5D9C222D5B6950992AC /* MediaStorageManagerTests.swift */,
 				725A6F4F9194563694B65531 /* MontageReelExporterTests.swift */,
 				9D467559E4D15BD824BCE128 /* PitchDetectorTests.swift */,
+				E0101F9B5EBFCF72C538BF19 /* PracticeReminderTests.swift */,
 				30B10FB29C3FE7248E186DBB /* PracticeStatsCalculatorTests.swift */,
 				86DE935CB1386162EE376CA7 /* ProEntitlementTests.swift */,
 				1A5378866DDD88D530C28ECE /* SplitReelExporterTests.swift */,
@@ -612,6 +643,7 @@
 				20C3FFE6894F8A969BDE8BCF,
 				B297C7D9B2AF19CC9AAF850F,
 				954702849564C17E2F5DD006,
+				D4FF5FE6ED4B5F3BFF7EBF7F,
 				54D29131DF3FDDC6576AA27E,
 				4806C6AD611ED8C5282C8515,
 				5A4BC1BC979F0CC1E71D60EE,
@@ -619,7 +651,10 @@
 				E75D187F8F270A323BF1DDF5,
 				00B3A9AA569C8C0EA4B7AF09,
 				35DD82C6567DD267EF3D19C9,
+				5F50925F2E8FA6E7ECC976DA,
+				20BA34CF97D8DB81016C2BE3,
 				5E4C2A6611FBD908A82A13A4,
+				3FE557CD4662564C2963685E,
 				C7761C125FF303835119D171,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -638,9 +673,12 @@
 			buildActionMask = 2147483647;
 			files = (
 				00F093A76AEFEA34E7ED69DE,
+				17724402489092E1FE871D3F,
 				3DC4D213A743AE1BB970E9B8,
+				E1B7FF64B3DAFBB087D8ECFC,
 				C6B582522D4F77A2F32ED84E,
 				2413E2ECF262ECA52DBAFA2A,
+				F905E4918C5195F7AC01A177,
 				5B6BBDAF990508EE00EAE987,
 				B08F80473E5ED705F03B0203,
 				D5DAAF7DA12502DC82C551D2,

@@ -83,7 +83,7 @@ def generate() -> None:
         "TempoCam/Resources/TempoCam.storekit",
     ]
     docs_files = [
-        p for p in ["DESIGN.md", "PRODUCT.md", "README.md"] if (ROOT / p).exists()
+        p for p in ["DESIGN.md", "PRODUCT.md", "PRIVACY.md", "README.md"] if (ROOT / p).exists()
     ]
 
     all_file_paths_set = set(
