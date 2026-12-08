@@ -19,6 +19,9 @@ private final class CapturePipeline: NSObject, AVCaptureVideoDataOutputSampleBuf
     private let videoOutput = AVCaptureVideoDataOutput()
     private let audioOutput = AVCaptureAudioDataOutput()
     private var currentPosition: AVCaptureDevice.Position = .front
+    private var activeDevice: AVCaptureDevice?
+    private var wideZoomBaseline: CGFloat = 1.0
+    private var timelapseFrameInterval: TimeInterval = AppConstants.Capture.timelapseFrameIntervalSeconds
 
     // Active AVAssetWriter state
     private var writer: AVAssetWriter?
@@ -34,23 +37,27 @@ private final class CapturePipeline: NSObject, AVCaptureVideoDataOutputSampleBuf
     private var timelapseFrameIndex: Int64 = 0
     private var recordingWallStart: TimeInterval = 0
 
-    func configureAndStart(position: AVCaptureDevice.Position, completion: @escaping @Sendable (Bool) -> Void) {
+    func configureAndStart(position: AVCaptureDevice.Position, completion: @escaping @Sendable (Bool, Bool) -> Void) {
         queue.async { [weak self] in
             guard let self else { return }
             self.currentPosition = position
             self.session.beginConfiguration()
             self.session.sessionPreset = .hd1280x720
 
-            guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position),
+            guard let device = Self.preferredDevice(for: position),
                   let vInput = try? AVCaptureDeviceInput(device: device),
                   self.session.canAddInput(vInput) else {
                 self.session.commitConfiguration()
-                completion(false)
+                completion(false, false)
                 return
             }
 
             self.session.addInput(vInput)
             self.videoInput = vInput
+            self.activeDevice = device
+            self.wideZoomBaseline = Self.computeWideBaseline(for: device)
+            let hasUltraWide = self.wideZoomBaseline >= 1.9
+            self.applyZoom(option: .wide, animated: false)
 
             if let mic = AVCaptureDevice.default(for: .audio),
                let aInput = try? AVCaptureDeviceInput(device: mic),
@@ -80,16 +87,22 @@ private final class CapturePipeline: NSObject, AVCaptureVideoDataOutputSampleBuf
 
             self.session.commitConfiguration()
             self.session.startRunning()
-            completion(true)
+            completion(true, hasUltraWide)
         }
     }
 
-    func flipCamera() {
+    func flipCamera(completion: @escaping @Sendable (Bool) -> Void) {
         queue.async { [weak self] in
-            guard let self, !self.isWriting else { return }
+            guard let self, !self.isWriting else {
+                completion(false)
+                return
+            }
             let next: AVCaptureDevice.Position = self.currentPosition == .front ? .back : .front
-            guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: next),
-                  let newInput = try? AVCaptureDeviceInput(device: device) else { return }
+            guard let device = Self.preferredDevice(for: next),
+                  let newInput = try? AVCaptureDeviceInput(device: device) else {
+                completion(false)
+                return
+            }
 
             self.session.beginConfiguration()
             if let old = self.videoInput {
@@ -98,7 +111,9 @@ private final class CapturePipeline: NSObject, AVCaptureVideoDataOutputSampleBuf
             if self.session.canAddInput(newInput) {
                 self.session.addInput(newInput)
                 self.videoInput = newInput
+                self.activeDevice = device
                 self.currentPosition = next
+                self.wideZoomBaseline = Self.computeWideBaseline(for: device)
             }
             if let connection = self.videoOutput.connection(with: .video) {
                 if connection.isVideoRotationAngleSupported(90) {
@@ -109,7 +124,90 @@ private final class CapturePipeline: NSObject, AVCaptureVideoDataOutputSampleBuf
                 }
             }
             self.session.commitConfiguration()
+            self.applyZoom(option: .wide, animated: false)
+            completion(self.wideZoomBaseline >= 1.9)
         }
+    }
+
+    func setLens(_ option: CameraLensOption) {
+        queue.async { [weak self] in
+            self?.applyZoom(option: option, animated: true)
+        }
+    }
+
+    func setTimelapseInterval(_ interval: TimeInterval) {
+        queue.async { [weak self] in
+            self?.timelapseFrameInterval = max(0.2, interval)
+        }
+    }
+
+    func focusAndExpose(at devicePoint: CGPoint) {
+        queue.async { [weak self] in
+            guard let device = self?.activeDevice else { return }
+            do {
+                try device.lockForConfiguration()
+                if device.isFocusPointOfInterestSupported {
+                    device.focusPointOfInterest = devicePoint
+                    if device.isFocusModeSupported(.continuousAutoFocus) {
+                        device.focusMode = .continuousAutoFocus
+                    } else if device.isFocusModeSupported(.autoFocus) {
+                        device.focusMode = .autoFocus
+                    }
+                }
+                if device.isExposurePointOfInterestSupported {
+                    device.exposurePointOfInterest = devicePoint
+                    if device.isExposureModeSupported(.continuousAutoExposure) {
+                        device.exposureMode = .continuousAutoExposure
+                    }
+                }
+                device.isSubjectAreaChangeMonitoringEnabled = true
+                device.unlockForConfiguration()
+            } catch {
+                // Ignore transient hardware lock failure
+            }
+        }
+    }
+
+    private func applyZoom(option: CameraLensOption, animated: Bool) {
+        guard let device = activeDevice else { return }
+        let target = option.deviceZoomFactor(
+            wideBaseline: wideZoomBaseline,
+            minZoom: device.minAvailableVideoZoomFactor,
+            maxZoom: min(device.maxAvailableVideoZoomFactor, 8.0)
+        )
+        do {
+            try device.lockForConfiguration()
+            if animated {
+                device.ramp(toVideoZoomFactor: target, withRate: 10.0)
+            } else {
+                device.videoZoomFactor = target
+            }
+            device.unlockForConfiguration()
+        } catch {
+            // Ignore transient hardware lock failure
+        }
+    }
+
+    private static func preferredDevice(for position: AVCaptureDevice.Position) -> AVCaptureDevice? {
+        if position == .back {
+            if let triple = AVCaptureDevice.default(.builtInTripleCamera, for: .video, position: .back) {
+                return triple
+            }
+            if let dualWide = AVCaptureDevice.default(.builtInDualWideCamera, for: .video, position: .back) {
+                return dualWide
+            }
+        }
+        return AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position)
+    }
+
+    private static func computeWideBaseline(for device: AVCaptureDevice) -> CGFloat {
+        guard device.deviceType == .builtInTripleCamera || device.deviceType == .builtInDualWideCamera else {
+            return 1.0
+        }
+        if let firstSwitch = device.virtualDeviceSwitchOverVideoZoomFactors.first?.doubleValue, firstSwitch >= 1.5 {
+            return CGFloat(firstSwitch)
+        }
+        return 1.0
     }
 
     func stopSession() {
@@ -223,7 +321,7 @@ private final class CapturePipeline: NSObject, AVCaptureVideoDataOutputSampleBuf
 
             if isTimelapseMode {
                 let wallNow = CACurrentMediaTime()
-                guard wallNow - lastTimelapseWallTime >= AppConstants.Capture.timelapseFrameIntervalSeconds else {
+                guard wallNow - lastTimelapseWallTime >= timelapseFrameInterval else {
                     return
                 }
                 lastTimelapseWallTime = wallNow
@@ -280,7 +378,18 @@ final class StudioCameraEngine {
     var isRecording = false
     var isSimulatorFallback = false
     var usingFrontCamera = true
+    var supportsUltraWide = false
+    var selectedLens: CameraLensOption = .wide
+    var timelapseSpeed: TimelapseSpeedPreset = .standard15x {
+        didSet {
+            pipeline.setTimelapseInterval(timelapseSpeed.frameIntervalSeconds)
+        }
+    }
     var activeRecordingDuration: TimeInterval = 0
+
+    var availableLenses: [CameraLensOption] {
+        CameraLensOption.availableOptions(supportsUltraWide: supportsUltraWide)
+    }
 
     private let pipeline = CapturePipeline()
     private var simulatorRecordStart: Date?
@@ -294,6 +403,7 @@ final class StudioCameraEngine {
         isSimulatorFallback = true
         isAuthorized = true
         isSessionReady = true
+        supportsUltraWide = !usingFrontCamera
         return
         #else
         let status = AVCaptureDevice.authorizationStatus(for: .video)
@@ -311,21 +421,45 @@ final class StudioCameraEngine {
         guard granted else { return }
 
         let position: AVCaptureDevice.Position = usingFrontCamera ? .front : .back
-        let ready = await withCheckedContinuation { continuation in
-            pipeline.configureAndStart(position: position) { ok in
-                continuation.resume(returning: ok)
+        let (ready, hasUltraWide) = await withCheckedContinuation { continuation in
+            pipeline.configureAndStart(position: position) { ok, ultraWide in
+                continuation.resume(returning: (ok, ultraWide))
             }
         }
         isSessionReady = ready
+        supportsUltraWide = hasUltraWide
+        selectedLens = .wide
         #endif
     }
 
     func flipCamera() {
         guard !isRecording else { return }
         usingFrontCamera.toggle()
+        selectedLens = .wide
         HapticsManager.tap()
+        if isSimulatorFallback {
+            supportsUltraWide = !usingFrontCamera
+        } else {
+            pipeline.flipCamera { [weak self] hasUltraWide in
+                Task { @MainActor [weak self] in
+                    self?.supportsUltraWide = hasUltraWide
+                }
+            }
+        }
+    }
+
+    func setLens(_ lens: CameraLensOption) {
+        selectedLens = lens
+        HapticsManager.tick()
         if !isSimulatorFallback {
-            pipeline.flipCamera()
+            pipeline.setLens(lens)
+        }
+    }
+
+    func focusAndExpose(at normalizedDevicePoint: CGPoint) {
+        HapticsManager.tick()
+        if !isSimulatorFallback {
+            pipeline.focusAndExpose(at: normalizedDevicePoint)
         }
     }
 
