@@ -30,9 +30,42 @@ struct SettingsView: View {
     @AppStorage("gateThresholdDB") private var gateThresholdDB: Double = Double(AppConstants.Audio.defaultGateThresholdDB)
     @AppStorage("clapTriggerEnabled") private var clapTriggerEnabled: Bool = true
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding: Bool = false
+    @AppStorage("dailyReminderEnabled") private var dailyReminderEnabled: Bool = false
+    @AppStorage("dailyReminderHour") private var dailyReminderHour: Int = PracticeReminderManager.defaultHour
+    @AppStorage("dailyReminderMinute") private var dailyReminderMinute: Int = PracticeReminderManager.defaultMinute
+
+    @Query(sort: \PracticeSession.startedAt, order: .reverse)
+    private var allSessions: [PracticeSession]
+
+    @Query(
+        filter: #Predicate<PracticePiece> { !$0.isArchived },
+        sort: \PracticePiece.createdAt,
+        order: .reverse
+    )
+    private var pieces: [PracticePiece]
 
     @State private var showingProSheet = false
     @State private var sampleSeedMessage: String?
+    @State private var reminderPermissionDenied = false
+    @State private var storageUsage: StorageUsageReport = .empty
+    @State private var storageMessage: String?
+
+    private var reminderTimeBinding: Binding<Date> {
+        Binding(
+            get: {
+                var comps = Calendar.current.dateComponents([.year, .month, .day], from: .now)
+                comps.hour = dailyReminderHour
+                comps.minute = dailyReminderMinute
+                return Calendar.current.date(from: comps) ?? .now
+            },
+            set: { newDate in
+                let comps = Calendar.current.dateComponents([.hour, .minute], from: newDate)
+                dailyReminderHour = comps.hour ?? PracticeReminderManager.defaultHour
+                dailyReminderMinute = comps.minute ?? PracticeReminderManager.defaultMinute
+                Task { await refreshReminderSchedule() }
+            }
+        )
+    }
 
     private var roomPresetBinding: Binding<RoomSensitivityPreset> {
         Binding(
@@ -111,12 +144,74 @@ struct SettingsView: View {
                     Text("Your timer pauses when you stop playing. Music from Spotify or Apple Music stays playing while you film.")
                 }
 
+                // Smart Daily Practice Reminder
+                Section {
+                    Toggle("Daily practice reminder", isOn: Binding(
+                        get: { dailyReminderEnabled },
+                        set: { newValue in
+                            Task { await handleReminderToggle(newValue) }
+                        }
+                    ))
+                    .tint(TempoTheme.accent)
+                    .listRowBackground(TempoTheme.surface)
+
+                    if dailyReminderEnabled {
+                        DatePicker("Time", selection: reminderTimeBinding, displayedComponents: .hourAndMinute)
+                            .tint(TempoTheme.accent)
+                            .listRowBackground(TempoTheme.surface)
+                    }
+
+                    if reminderPermissionDenied {
+                        Text("Notifications are off in iPhone Settings.")
+                            .font(TempoType.caption)
+                            .foregroundStyle(TempoTheme.accent)
+                            .listRowBackground(TempoTheme.surface)
+                    }
+                } header: {
+                    Text("Reminders")
+                } footer: {
+                    Text("Automatically skips any day you have already practiced.")
+                }
+
+                // Storage & Cleanup
+                Section {
+                    HStack {
+                        Text("On-device recordings")
+                        Spacer()
+                        Text(storageUsage.formattedTotal)
+                            .font(TempoType.metricCompact)
+                            .foregroundStyle(TempoTheme.textSecondary)
+                    }
+                    .listRowBackground(TempoTheme.surface)
+
+                    if storageUsage.exportsBytes > 0 {
+                        Button("Clear Temporary Exports (\(storageUsage.formattedExports))") {
+                            let reclaimed = MediaStorageManager.clearExports()
+                            storageUsage = MediaStorageManager.computeUsage()
+                            storageMessage = "Cleared \(StorageUsageReport.formatBytes(reclaimed)) of temporary exports."
+                            HapticsManager.clapMarked()
+                        }
+                        .foregroundStyle(TempoTheme.accent)
+                        .listRowBackground(TempoTheme.surface)
+                    }
+
+                    if let storageMessage {
+                        Text(storageMessage)
+                            .font(TempoType.caption)
+                            .foregroundStyle(TempoTheme.inTune)
+                            .listRowBackground(TempoTheme.surface)
+                    }
+                } header: {
+                    Text("Storage")
+                }
+
                 // Tools & About
                 Section {
                     Button("Load Sample Songs") {
                         Task {
                             await SampleStudioSeeder.seedIfNeeded(into: modelContext, force: true)
                             sampleSeedMessage = "Sample songs added."
+                            storageUsage = MediaStorageManager.computeUsage()
                             HapticsManager.clapMarked()
                         }
                     }
@@ -129,6 +224,18 @@ struct SettingsView: View {
                             .foregroundStyle(TempoTheme.inTune)
                             .listRowBackground(TempoTheme.surface)
                     }
+
+                    Link(destination: AppConstants.Links.privacyPolicyURL) {
+                        HStack {
+                            Text("Privacy Policy")
+                                .foregroundStyle(TempoTheme.textPrimary)
+                            Spacer()
+                            Image(systemName: "arrow.up.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(TempoTheme.textTertiary)
+                        }
+                    }
+                    .listRowBackground(TempoTheme.surface)
 
                     Link(destination: URL(string: "mailto:\(AppConstants.Links.supportEmail)")!) {
                         HStack {
@@ -162,6 +269,43 @@ struct SettingsView: View {
             .sheet(isPresented: $showingProSheet) {
                 TempoCamProSheet()
             }
+            .task {
+                storageUsage = MediaStorageManager.computeUsage()
+            }
         }
+    }
+
+    private func handleReminderToggle(_ enabled: Bool) async {
+        reminderPermissionDenied = false
+        if enabled {
+            let granted = await PracticeReminderManager.requestAuthorization()
+            if !granted {
+                dailyReminderEnabled = false
+                reminderPermissionDenied = true
+                return
+            }
+            dailyReminderEnabled = true
+            HapticsManager.clapMarked()
+            await refreshReminderSchedule()
+        } else {
+            dailyReminderEnabled = false
+            PracticeReminderManager.cancelAll()
+            HapticsManager.tick()
+        }
+    }
+
+    private func refreshReminderSchedule() async {
+        let inputs = allSessions.map {
+            SessionMetricInput(date: $0.startedAt, activeSeconds: $0.activeSeconds, totalSeconds: $0.totalSeconds)
+        }
+        let summary = PracticeStatsCalculator.computeSummary(sessions: inputs)
+        await PracticeReminderManager.syncReminderSchedule(
+            enabled: dailyReminderEnabled,
+            hour: dailyReminderHour,
+            minute: dailyReminderMinute,
+            practicedToday: summary.activeMinutesToday >= 1.0,
+            streakDays: summary.currentStreakDays,
+            activePieceTitle: pieces.first?.title
+        )
     }
 }
