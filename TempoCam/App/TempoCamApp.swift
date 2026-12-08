@@ -81,6 +81,7 @@ private struct RootContainerView: View {
         }
         .tint(TempoTheme.accent)
         .task {
+            MediaStorageManager.pruneStaleExports()
             await handleLaunchArguments()
         }
         .onOpenURL { url in
