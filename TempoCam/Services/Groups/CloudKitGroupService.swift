@@ -89,6 +89,10 @@ final class CloudKitGroupService {
         givenKudosPostIDs.contains(postID)
     }
 
+    func isOwnPost(_ post: GroupPostDTO) -> Bool {
+        post.memberID == memberID
+    }
+
     // MARK: - Group Lifecycle
 
     func refreshGroups() async {
@@ -264,7 +268,22 @@ final class CloudKitGroupService {
         _ = try? await publicDB.deleteRecord(withID: memberRecordID)
     }
 
-    // MARK: - Feed, Check-Ins & Posting
+    func deletePost(postID: String, groupID: String) async {
+        guard let existing = postsByGroup[groupID]?.first(where: { $0.id == postID }),
+              isOwnPost(existing) else { return }
+
+        postsByGroup[groupID]?.removeAll { $0.id == postID }
+        if let videoPath = existing.cachedVideoPath, videoPath.contains("GroupMedia") {
+            try? FileManager.default.removeItem(atPath: videoPath)
+        }
+        if let thumbPath = existing.cachedThumbnailPath, thumbPath.contains("GroupMedia") {
+            try? FileManager.default.removeItem(atPath: thumbPath)
+        }
+
+        guard await isICloudAvailable() else { return }
+        let recordID = CKRecord.ID(recordName: postID)
+        _ = try? await publicDB.deleteRecord(withID: recordID)
+    }
 
     func refreshGroupDetail(groupID: String) async {
         guard await isICloudAvailable() else { return }
@@ -385,11 +404,22 @@ final class CloudKitGroupService {
         postRecord["kudosCount"] = Int64(0) as CKRecordValue
         postRecord["createdAt"] = now as CKRecordValue
 
+        var tempUploadURL: URL?
         if let videoURL, FileManager.default.fileExists(atPath: videoURL.path) {
-            postRecord["videoAsset"] = CKAsset(fileURL: videoURL)
+            let prepared = await GroupVideoCompressor.compressForUpload(sourceURL: videoURL)
+            postRecord["videoAsset"] = CKAsset(fileURL: prepared.uploadURL)
+            if prepared.isTemporaryFile {
+                tempUploadURL = prepared.uploadURL
+            }
         }
         if let localThumbURL, FileManager.default.fileExists(atPath: localThumbURL.path) {
             postRecord["thumbnailAsset"] = CKAsset(fileURL: localThumbURL)
+        }
+
+        defer {
+            if let tempUploadURL {
+                try? FileManager.default.removeItem(at: tempUploadURL)
+            }
         }
 
         do {
