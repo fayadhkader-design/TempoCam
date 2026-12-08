@@ -68,5 +68,7 @@ enum AppConstants {
     enum Links {
         static let supportEmail = "fayadhkader@gmail.com"
         static let repoURL = URL(string: "https://github.com/fayadhkader-design/TempoCam")!
+        static let privacyPolicyURL = URL(string: "https://fayadhkader-design.github.io/TempoCam/privacy.html")!
+        static let supportURL = URL(string: "https://fayadhkader-design.github.io/TempoCam/support.html")!
     }
 }
