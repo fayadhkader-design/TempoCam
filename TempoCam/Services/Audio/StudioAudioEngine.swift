@@ -75,6 +75,10 @@ final class StudioAudioEngine {
     private let dspBridge = AudioDSPBridge()
     private var beatTask: Task<Void, Never>?
     private var simulatorDemoTask: Task<Void, Never>?
+    private var interruptionObserver: NSObjectProtocol?
+    private var routeChangeObserver: NSObjectProtocol?
+    private var lastBackingTrackSafe: Bool = true
+    var isAudioInterrupted: Bool = false
 
     private var totalVoicedSamples = 0
     private var inTuneSamples = 0
@@ -102,6 +106,8 @@ final class StudioAudioEngine {
 
     func start(backingTrackSafe: Bool) async {
         guard !isRunning else { return }
+        lastBackingTrackSafe = backingTrackSafe
+        isAudioInterrupted = false
 
         resetSessionMetrics()
 
@@ -161,6 +167,7 @@ final class StudioAudioEngine {
 
             self.engine = audioEngine
             self.isRunning = true
+            registerSessionObservers()
             startBeatPulseLoop()
         } catch {
             self.isRunning = false
@@ -169,6 +176,7 @@ final class StudioAudioEngine {
     }
 
     func stop() {
+        removeSessionObservers()
         beatTask?.cancel()
         beatTask = nil
         simulatorDemoTask?.cancel()
@@ -184,6 +192,86 @@ final class StudioAudioEngine {
         isRunning = false
         isPlayingActive = false
         isBeatFlashing = false
+        isAudioInterrupted = false
+    }
+
+    private func registerSessionObservers() {
+        removeSessionObservers()
+        let center = NotificationCenter.default
+
+        interruptionObserver = center.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: AVAudioSession.sharedInstance(),
+            queue: .main
+        ) { [weak self] notification in
+            let typeRaw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            let optionsRaw = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+            Task { @MainActor [weak self] in
+                self?.handleAudioInterruption(typeRaw: typeRaw, optionsRaw: optionsRaw)
+            }
+        }
+
+        routeChangeObserver = center.addObserver(
+            forName: AVAudioSession.routeChangeNotification,
+            object: AVAudioSession.sharedInstance(),
+            queue: .main
+        ) { [weak self] notification in
+            let reasonRaw = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            Task { @MainActor [weak self] in
+                self?.handleAudioRouteChange(reasonRaw: reasonRaw)
+            }
+        }
+    }
+
+    private func removeSessionObservers() {
+        if let interruptionObserver {
+            NotificationCenter.default.removeObserver(interruptionObserver)
+            self.interruptionObserver = nil
+        }
+        if let routeChangeObserver {
+            NotificationCenter.default.removeObserver(routeChangeObserver)
+            self.routeChangeObserver = nil
+        }
+    }
+
+    private func handleAudioInterruption(typeRaw: UInt?, optionsRaw: UInt) {
+        guard let typeRaw, let type = AVAudioSession.InterruptionType(rawValue: typeRaw) else { return }
+        switch type {
+        case .began:
+            isAudioInterrupted = true
+            isPlayingActive = false
+            engine?.pause()
+        case .ended:
+            isAudioInterrupted = false
+            let options = AVAudioSession.InterruptionOptions(rawValue: optionsRaw)
+            if options.contains(.shouldResume) || isRunning {
+                recoverAudioEngineIfNeeded()
+            }
+        @unknown default:
+            break
+        }
+    }
+
+    private func handleAudioRouteChange(reasonRaw: UInt?) {
+        guard let reasonRaw, let reason = AVAudioSession.RouteChangeReason(rawValue: reasonRaw) else { return }
+        if reason == .newDeviceAvailable || reason == .oldDeviceUnavailable {
+            recoverAudioEngineIfNeeded()
+        }
+    }
+
+    private func recoverAudioEngineIfNeeded() {
+        guard isRunning, let engine else { return }
+        let session = AVAudioSession.sharedInstance()
+        var options: AVAudioSession.CategoryOptions = [.defaultToSpeaker, .allowBluetoothA2DP]
+        if lastBackingTrackSafe {
+            options.insert(.mixWithOthers)
+        }
+        try? session.setCategory(.playAndRecord, mode: .measurement, options: options)
+        try? session.setActive(true, options: .notifyOthersOnDeactivation)
+        if !engine.isRunning {
+            try? engine.start()
+            clickPlayer?.play()
+        }
     }
 
     func resetSessionMetrics() {
