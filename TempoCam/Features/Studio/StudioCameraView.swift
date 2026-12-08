@@ -11,6 +11,7 @@ struct StudioCameraView: View {
     @AppStorage("gateThresholdDB") private var gateThresholdDB: Double = Double(AppConstants.Audio.defaultGateThresholdDB)
     @AppStorage("clapTriggerEnabled") private var clapTriggerEnabled: Bool = true
     @AppStorage("defaultGhostOpacity") private var defaultGhostOpacity: Double = AppConstants.Capture.defaultGhostOpacity
+    @AppStorage("timelapseSpeed") private var timelapseSpeedRaw: String = TimelapseSpeedPreset.standard15x.rawValue
 
     @Bindable var piece: PracticePiece
 
@@ -24,6 +25,8 @@ struct StudioCameraView: View {
     @State private var singOverlayActive: Bool
     @State private var showToolsSheet = false
     @State private var clapToastText: String?
+    @State private var focusReticlePoint: CGPoint?
+    @State private var focusReticleTask: Task<Void, Never>?
 
     // Session timers
     @State private var elapsedSeconds: TimeInterval = 0
@@ -59,8 +62,16 @@ struct StudioCameraView: View {
             if cameraEngine.isSimulatorFallback || !cameraEngine.isSessionReady {
                 SimulatorViewfinderBackdrop(pieceTitle: piece.title, instrument: piece.instrument)
             } else {
-                CameraPreviewRepresentable(session: cameraEngine.captureSession)
-                    .ignoresSafeArea()
+                CameraPreviewRepresentable(session: cameraEngine.captureSession) { viewPoint, devicePoint in
+                    cameraEngine.focusAndExpose(at: devicePoint)
+                    showFocusReticle(at: viewPoint)
+                }
+                .ignoresSafeArea()
+            }
+
+            if let reticlePoint = focusReticlePoint {
+                FocusReticleView(point: reticlePoint)
+                    .transition(.opacity.combined(with: .scale(scale: 1.15)))
             }
 
             // Optical Day 1 Ghost Framing Overlay (only when toggled on)
@@ -143,6 +154,7 @@ struct StudioCameraView: View {
         .statusBarHidden(true)
         .task {
             ghostOpacity = defaultGhostOpacity
+            cameraEngine.timelapseSpeed = TimelapseSpeedPreset.fromStored(timelapseSpeedRaw)
             audioEngine.bpm = piece.currentBPM
             audioEngine.visualPulseActive = false
             audioEngine.gateThresholdDB = Float(gateThresholdDB)
@@ -152,6 +164,9 @@ struct StudioCameraView: View {
             await cameraEngine.prepare()
             // Always keep backing-track-safe audio active so Spotify/Apple Music never cuts out
             await audioEngine.start(backingTrackSafe: true)
+        }
+        .onChange(of: timelapseSpeedRaw) { _, raw in
+            cameraEngine.timelapseSpeed = TimelapseSpeedPreset.fromStored(raw)
         }
         .onChange(of: singOverlayActive) { _, enabled in
             audioEngine.pitchTrackingEnabled = enabled
@@ -180,9 +195,13 @@ struct StudioCameraView: View {
                 visualPulse: $audioEngine.visualPulseActive,
                 audibleClick: $audioEngine.audibleClickEnabled,
                 ghostOpacity: $ghostOpacity,
-                clapTriggerEnabled: $clapTriggerEnabled
+                clapTriggerEnabled: $clapTriggerEnabled,
+                timelapseSpeed: Binding(
+                    get: { TimelapseSpeedPreset.fromStored(timelapseSpeedRaw) },
+                    set: { timelapseSpeedRaw = $0.rawValue }
+                )
             )
-            .presentationDetents([.medium])
+            .presentationDetents([.medium, .large])
         }
         .sheet(item: $pendingSummary) { draft in
             SessionSummarySheet(piece: piece, draft: draft) { note, groupID in
@@ -336,6 +355,29 @@ struct StudioCameraView: View {
                 .transition(.opacity)
             }
 
+            // Quiet optical zoom pills (.5x / 1x / 2x) matching Apple Camera ergonomics
+            HStack(spacing: 4) {
+                ForEach(cameraEngine.availableLenses) { lens in
+                    let isSelected = cameraEngine.selectedLens == lens
+                    Button {
+                        cameraEngine.setLens(lens)
+                    } label: {
+                        Text(lens.label)
+                            .font(.system(size: 11, weight: isSelected ? .bold : .medium).monospacedDigit())
+                            .foregroundStyle(isSelected ? TempoTheme.viewfinderRec : TempoTheme.viewfinderInk.opacity(0.84))
+                            .frame(width: 30, height: 26)
+                            .background(
+                                Circle()
+                                    .fill(isSelected ? Color.black.opacity(0.72) : Color.clear)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Zoom \(lens.label)")
+                }
+            }
+            .padding(3)
+            .background(Capsule().fill(Color.black.opacity(0.42)))
+
             // Simple 2-mode pill: Timelapse | Clip
             HStack(spacing: 4) {
                 ForEach(primaryModes) { mode in
@@ -480,6 +522,20 @@ struct StudioCameraView: View {
         }
     }
 
+    private func showFocusReticle(at point: CGPoint) {
+        focusReticleTask?.cancel()
+        withAnimation(.easeOut(duration: 0.14)) {
+            focusReticlePoint = point
+        }
+        focusReticleTask = Task {
+            try? await Task.sleep(nanoseconds: 850_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeIn(duration: 0.24)) {
+                focusReticlePoint = nil
+            }
+        }
+    }
+
     private func showClapToast(_ text: String) {
         withAnimation(.easeOut(duration: 0.2)) {
             clapToastText = text
@@ -609,6 +665,7 @@ private struct StudioToolsSheet: View {
     @Binding var audibleClick: Bool
     @Binding var ghostOpacity: Double
     @Binding var clapTriggerEnabled: Bool
+    @Binding var timelapseSpeed: TimelapseSpeedPreset
 
     var body: some View {
         NavigationStack {
@@ -622,6 +679,18 @@ private struct StudioToolsSheet: View {
                 }
 
                 Section("Camera") {
+                    HStack {
+                        Text("Timelapse speed")
+                        Spacer()
+                        Picker("Timelapse speed", selection: $timelapseSpeed) {
+                            ForEach(TimelapseSpeedPreset.allCases) { preset in
+                                Text(preset.label).tag(preset)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: 176)
+                    }
+
                     Toggle("Double-clap to start clip", isOn: $clapTriggerEnabled)
 
                     VStack(alignment: .leading, spacing: 6) {
