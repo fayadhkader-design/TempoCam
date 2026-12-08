@@ -16,6 +16,10 @@ struct RepertoireView: View {
     @Query(sort: \PracticeSession.startedAt, order: .reverse)
     private var allSessions: [PracticeSession]
 
+    @AppStorage("dailyReminderEnabled") private var dailyReminderEnabled: Bool = false
+    @AppStorage("dailyReminderHour") private var dailyReminderHour: Int = PracticeReminderManager.defaultHour
+    @AppStorage("dailyReminderMinute") private var dailyReminderMinute: Int = PracticeReminderManager.defaultMinute
+
     @State private var selectedPieceID: UUID?
     @State private var showingNewPiece = false
     @State private var showingProSheet = false
@@ -249,6 +253,15 @@ struct RepertoireView: View {
             }
             .task(id: widgetSyncSignature) {
                 syncWidgetSnapshot()
+                let currentSummary = summary
+                await PracticeReminderManager.syncReminderSchedule(
+                    enabled: dailyReminderEnabled,
+                    hour: dailyReminderHour,
+                    minute: dailyReminderMinute,
+                    practicedToday: currentSummary.activeMinutesToday >= 1.0,
+                    streakDays: currentSummary.currentStreakDays,
+                    activePieceTitle: focusedPiece?.title
+                )
             }
         }
     }
